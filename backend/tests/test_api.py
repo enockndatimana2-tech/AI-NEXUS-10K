@@ -21,6 +21,17 @@ def test_health():
     assert response.json()["status"] == "ok"
 
 
+def test_database_readiness():
+    with TestClient(app) as client:
+        response = client.get("/health/ready")
+    assert response.status_code == 200
+    assert response.json() == {
+        "status": "ready",
+        "service": "ai-nexus-api",
+        "database": "reachable",
+    }
+
+
 def test_registry_requires_admin_token():
     with TestClient(app) as client:
         response = client.post("/api/v1/integrations", json={
