@@ -49,6 +49,26 @@ def init_db():
             )
         """)
         db.execute("CREATE INDEX IF NOT EXISTS idx_audit_created_at ON audit_events(created_at)")
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id TEXT PRIMARY KEY,
+                email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                password_hash TEXT NOT NULL,
+                password_salt TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        """)
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS usage_events (
+                id TEXT PRIMARY KEY,
+                user_id TEXT,
+                event_type TEXT NOT NULL,
+                metadata TEXT NOT NULL DEFAULT '{}',
+                created_at TEXT NOT NULL,
+                FOREIGN KEY(user_id) REFERENCES users(id)
+            )
+        """)
+        db.execute("CREATE INDEX IF NOT EXISTS idx_usage_created_at ON usage_events(created_at)")
         db.commit()
 
 
@@ -229,3 +249,6 @@ app.include_router(create_discovery_router(IntegrationIn, create_integration, re
 
 from .chat_routes import create_chat_router
 app.include_router(create_chat_router())
+
+from .auth_routes import create_auth_router
+app.include_router(create_auth_router(connect, require_admin))
