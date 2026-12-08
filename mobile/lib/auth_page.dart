@@ -58,7 +58,11 @@ class _AuthGateState extends State<AuthGate> {
   Future<void> _signOut() async {
     await storage.delete(key: 'nexus_access_token');
     NexusApi.authToken = null;
-    if (mounted) setState(() => email = null);
+    if (mounted) setState(() {
+      email = null;
+      restoreError = null;
+      checking = false;
+    });
   }
 
   @override
