@@ -1,6 +1,8 @@
 
 import 'package:flutter/material.dart';
 
+import 'services/nexus_api.dart';
+
 void main() {
   runApp(const AINexusApp());
 }
@@ -358,44 +360,185 @@ class _ChatPageState extends State<ChatPage> {
   }
 }
 
-class ToolsPage extends StatelessWidget {
+class ToolsPage extends StatefulWidget {
   const ToolsPage({super.key});
 
-  final tools = const [
-    ['Text Generator', Icons.edit],
-    ['Code Assistant', Icons.code],
-    ['Idea Generator', Icons.lightbulb],
-    ['Study Assistant', Icons.school],
-    ['Voice Assistant', Icons.mic],
-    ['Productivity', Icons.bolt],
-  ];
+  @override
+  State<ToolsPage> createState() => _ToolsPageState();
+}
+
+class _ToolsPageState extends State<ToolsPage> {
+  final api = NexusApi();
+  final searchController = TextEditingController();
+  late Future<List<DiscoveryCandidate>> candidates;
+
+  @override
+  void initState() {
+    super.initState();
+    candidates = api.getDiscoveryCandidates();
+  }
+
+  void search() {
+    setState(() {
+      candidates = api.getDiscoveryCandidates(query: searchController.text);
+    });
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    api.close();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(18),
+    return Column(
       children: [
-        const Text(
-          'SMART TOOLS',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('AI DISCOVERY ENGINE',
+                  style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
+              const Text('Discover AI providers and integration candidates.',
+                  style: TextStyle(color: Colors.white60)),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: searchController,
+                      onSubmitted: (_) => search(),
+                      decoration: InputDecoration(
+                        hintText: 'Search AI tools...',
+                        filled: true,
+                        fillColor: const Color(0xFF172033),
+                        prefixIcon: const Icon(Icons.search),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    onPressed: search,
+                    icon: const Icon(Icons.search),
+                  ),
+                  IconButton(
+                    tooltip: 'Refresh discovery catalog',
+                    onPressed: () => setState(() {
+                      candidates = api.getDiscoveryCandidates(
+                        query: searchController.text,
+                      );
+                    }),
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 16),
-        for (final tool in tools)
-          Card(
-            color: const Color(0xFF172033),
-            child: ListTile(
-              leading: Icon(tool[1] as IconData, color: nexusBlue),
-              title: Text(tool[0] as String),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 15),
-              onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('${tool[0]} will be activated in a later stage.'),
+        Expanded(
+          child: FutureBuilder<List<DiscoveryCandidate>>(
+            future: candidates,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.cloud_off, size: 42, color: Colors.orange),
+                        const SizedBox(height: 12),
+                        const Text('Cannot reach AI NEXUS API',
+                            style: TextStyle(fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 8),
+                        Text(
+                          snapshot.error.toString(),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.white60),
+                        ),
+                        const SizedBox(height: 14),
+                        FilledButton.icon(
+                          onPressed: () => setState(() {
+                            candidates = api.getDiscoveryCandidates(
+                              query: searchController.text,
+                            );
+                          }),
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Try again'),
+                        ),
+                      ],
+                    ),
                   ),
                 );
-              },
-            ),
+              }
+              final items = snapshot.data ?? [];
+              if (items.isEmpty) {
+                return const Center(child: Text('No discovery candidates found.'));
+              }
+              return ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
+                itemCount: items.length,
+                itemBuilder: (context, index) {
+                  final item = items[index];
+                  return Card(
+                    color: const Color(0xFF172033),
+                    margin: const EdgeInsets.only(bottom: 10),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.auto_awesome, color: nexusBlue),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(item.name,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                    )),
+                              ),
+                              Chip(
+                                label: Text(item.status),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(item.description,
+                              style: const TextStyle(color: Colors.white70)),
+                          const SizedBox(height: 9),
+                          Text('${item.provider} • ${item.category}',
+                              style: const TextStyle(color: nexusBlue, fontSize: 12)),
+                          if (item.capabilities.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Text('Capabilities: ${item.capabilities.join(', ')}',
+                                style: const TextStyle(
+                                  color: Colors.white54,
+                                  fontSize: 12,
+                                )),
+                          ],
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
           ),
+        ),
       ],
     );
   }
