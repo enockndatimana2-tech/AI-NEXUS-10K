@@ -61,6 +61,22 @@ def create_plugin_router(connect, require_user):
         db.execute("CREATE INDEX IF NOT EXISTS idx_user_plugins_user ON user_plugins(user_id)")
         db.commit()
 
+    def ensure_plugin_table():
+        with connect() as db:
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS user_plugins (
+                    user_id TEXT NOT NULL,
+                    plugin_id TEXT NOT NULL,
+                    enabled INTEGER NOT NULL DEFAULT 1,
+                    settings_json TEXT NOT NULL DEFAULT '{}',
+                    installed_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    PRIMARY KEY (user_id, plugin_id)
+                )
+            """)
+            db.execute("CREATE INDEX IF NOT EXISTS idx_user_plugins_user ON user_plugins(user_id)")
+            db.commit()
+
     def plugin_by_id(plugin_id):
         return next((item for item in PLUGIN_CATALOG if item["id"] == plugin_id), None)
 
@@ -81,6 +97,7 @@ def create_plugin_router(connect, require_user):
         installed_only: bool = False,
         user=Depends(require_user),
     ):
+        ensure_plugin_table()
         with connect() as db:
             rows = db.execute(
                 "SELECT plugin_id,enabled,settings_json,installed_at,updated_at FROM user_plugins WHERE user_id=?",
@@ -112,6 +129,7 @@ def create_plugin_router(connect, require_user):
         plugin = plugin_by_id(plugin_id)
         if plugin is None:
             raise HTTPException(status_code=404, detail="Plugin not found in the catalog.")
+        ensure_plugin_table()
         now = datetime.now(timezone.utc).isoformat()
         with connect() as db:
             db.execute(
@@ -124,6 +142,7 @@ def create_plugin_router(connect, require_user):
 
     @router.delete("/{plugin_id}/install")
     def uninstall_plugin(plugin_id: str, user=Depends(require_user)):
+        ensure_plugin_table()
         with connect() as db:
             db.execute("DELETE FROM user_plugins WHERE user_id=? AND plugin_id=?", (user["id"], plugin_id))
             db.commit()
@@ -135,6 +154,7 @@ def create_plugin_router(connect, require_user):
         if plugin is None:
             raise HTTPException(status_code=404, detail="Plugin not found in the catalog.")
         safe_settings(payload.settings)
+        ensure_plugin_table()
         now = datetime.now(timezone.utc).isoformat()
         with connect() as db:
             row = db.execute("SELECT enabled,settings_json FROM user_plugins WHERE user_id=? AND plugin_id=?", (user["id"], plugin_id)).fetchone()
