@@ -5,7 +5,7 @@ services:
     plan: free
     region: singapore
     dockerfilePath: ./backend/Dockerfile
-    dockerContext: .
+    dockerContext: ./backend
     healthCheckPath: /health
     autoDeploy: true
     envVars:
