@@ -58,6 +58,13 @@ class NexusApi {
     return Map<String, dynamic>.from(jsonDecode(response.body) as Map);
   }
 
+  Future<Map<String, dynamic>> myUsage() async {
+    final response = await _client.get(_uri('/api/v1/auth/usage'), headers: _authHeaders)
+        .timeout(const Duration(seconds: 15));
+    if (response.statusCode != 200) throw Exception('Could not load account analytics.');
+    return Map<String, dynamic>.from(jsonDecode(response.body) as Map);
+  }
+
   Future<void> recordEvent(String eventType) async {
     if (authToken == null) return;
     await _client.post(_uri('/api/v1/events', {'event_type': eventType}),
