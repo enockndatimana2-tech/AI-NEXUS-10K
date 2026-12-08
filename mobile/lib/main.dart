@@ -92,7 +92,7 @@ class _NexusHomeState extends State<NexusHome> {
         onDestinationSelected: (index) {
           setState(() => selectedIndex = index);
         },
-        destinations: const [
+        destinations: [
           NavigationDestination(
             icon: Icon(Icons.dashboard_outlined),
             selectedIcon: Icon(Icons.dashboard),
@@ -777,7 +777,7 @@ class ProfilePage extends StatelessWidget {
           const SizedBox(height: 8),
           SelectableText(email, style: const TextStyle(color: Colors.white70)),
           const SizedBox(height: 24),
-          const Chip(avatar: Icon(Icons.verified_user, color: nexusBlue), label: Text(NexusLanguage.text(context, 'signed_in'))),
+          Chip(avatar: const Icon(Icons.verified_user, color: nexusBlue), label: Text(NexusLanguage.text(context, 'signed_in'))),
           const SizedBox(height: 18),
           const NexusLanguagePicker(),
           const SizedBox(height: 12),
