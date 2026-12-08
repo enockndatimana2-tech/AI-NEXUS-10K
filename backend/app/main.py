@@ -257,4 +257,4 @@ app.include_router(create_chat_router(require_user))
 
 from .plugin_routes import create_plugin_router
 
-app.include_router(create_plugin_router(connect, require_user))
+app.include_router(create_plugin_router(connect, require_user, require_admin))
