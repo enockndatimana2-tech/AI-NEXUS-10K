@@ -8,7 +8,7 @@ on:
       - "backend/**"
       - ".github/workflows/mobile-apk.yml"
   pull_request:
-    branches: [main]
+    branches: [main, feature/local-termux-bridge]
     paths:
       - "mobile/**"
       - "backend/**"
@@ -76,7 +76,7 @@ jobs:
           """
           if "<queries>" not in text:
               text = text.replace(application_tag, queries + application_tag, 1)
-          biometric_permission = '    <uses-permission android:name="android.permission.USE_BIOMETRIC" />\\n'
+          biometric_permission = '    <uses-permission android:name="android.permission.USE_BIOMETRIC" />\n'
           if biometric_permission.strip() not in text:
               text = text.replace(application_tag, biometric_permission + application_tag, 1)
               manifest.write_text(text)
