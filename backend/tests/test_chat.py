@@ -43,6 +43,7 @@ class FakeAsyncClient:
         ("coding", "software engineering"),
         ("writing", "audience-aware"),
         ("tutor", "Teach patiently"),
+        ("cybersecurity", "Kali Linux and cybersecurity learning assistant"),
     ],
 )
 def test_authenticated_chat_uses_selected_ai_mode(monkeypatch, mode, prompt_fragment):
