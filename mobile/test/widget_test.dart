@@ -23,6 +23,32 @@ void main() {
     expect(find.text('Tools'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
   });
+  testWidgets('phone layout uses bottom navigation', (tester) async {
+    tester.view.physicalSize = const Size(411, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(MaterialApp(
+      home: NexusHome(email: 'test@example.com', onLogout: _noopSync),
+    ));
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(NavigationRail), findsNothing);
+  });
+
+  testWidgets('wide layout uses navigation rail', (tester) async {
+    tester.view.physicalSize = const Size(1100, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(MaterialApp(
+      home: NexusHome(email: 'test@example.com', onLogout: _noopSync),
+    ));
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+  });
+
   testWidgets('assistant Markdown renders formatting and tables', (tester) async {
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(
