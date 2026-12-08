@@ -122,6 +122,7 @@ class _DashboardPageState extends State<DashboardPage> {
   String? error;
   int integrationCount = 0;
   int discoveryCount = 0;
+  int usageCount = 0;
   DateTime? lastChecked;
 
   @override
@@ -147,9 +148,11 @@ class _DashboardPageState extends State<DashboardPage> {
         final results = await Future.wait([
           api.integrations(),
           api.candidates(),
+          api.myUsage(),
         ]);
-        registered = results[0];
-        discovered = results[1];
+        registered = results[0] as List<Map<String, dynamic>>;
+        discovered = results[1] as List<Map<String, dynamic>>;
+        usageCount = (results[2] as Map<String, dynamic>)['total_events'] as int? ?? 0;
       }
       if (!mounted) return;
       setState(() {
@@ -256,8 +259,8 @@ class _DashboardPageState extends State<DashboardPage> {
               _DashboardMetric(icon: Icons.travel_explore, label: 'Discovery',
                 value: loading ? '—' : discoveryCount.toString(),
                 detail: 'Catalog candidates', accent: nexusPurple),
-              const _DashboardMetric(icon: Icons.speed, label: 'AI Requests',
-                value: '—', detail: 'Usage tracking not yet enabled', accent: Colors.amberAccent),
+              _DashboardMetric(icon: Icons.speed, label: 'My Activity',
+                value: loading ? '—' : usageCount.toString(), detail: 'Recorded account events', accent: Colors.amberAccent),
             ],
           ),
           if (error != null) ...[
