@@ -59,7 +59,7 @@ class _AuthGateState extends State<AuthGate> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (email != null && locked) {
-      return BiometricLockPage(onUnlock: () async {
+      return BiometricLockPage(onSignOut: _signOut, onUnlock: () async {
         final ok = await NexusBiometricService().authenticate();
         if (ok && mounted) setState(() => locked = false);
         return ok;
