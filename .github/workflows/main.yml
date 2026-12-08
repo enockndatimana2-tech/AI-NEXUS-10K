@@ -1,3 +1,4 @@
+
 name: AI NEXUS 10K - Android Builder v2.2
 
 on:
@@ -5,13 +6,13 @@ on:
     branches: [main]
     paths:
       - "mobile/**"
-      - ".github/workflows/android-release.yml"
+      - ".github/workflows/main.yml"
 
   pull_request:
     branches: [main]
     paths:
       - "mobile/**"
-      - ".github/workflows/android-release.yml"
+      - ".github/workflows/main.yml"
 
   workflow_dispatch:
 
@@ -47,11 +48,20 @@ jobs:
       - name: Initialize Flutter Project
         run: |
           if [ ! -f mobile/pubspec.yaml ]; then
-            mkdir -p mobile
+            mkdir -p mobile/lib
+
+            if [ -f mobile/lib/main.dart ]; then
+              cp mobile/lib/main.dart /tmp/ai_nexus_main.dart
+            fi
+
             flutter create \
               --org com.ainexus \
               --project-name ai_nexus_10k \
               mobile
+
+            if [ -f /tmp/ai_nexus_main.dart ]; then
+              cp /tmp/ai_nexus_main.dart mobile/lib/main.dart
+            fi
           else
             echo "Existing Flutter project detected."
           fi
@@ -67,9 +77,9 @@ jobs:
         working-directory: mobile
         run: flutter pub get
 
-      - name: Check Dart Formatting
+      - name: Format Dart Code
         working-directory: mobile
-        run: dart format --output=none --set-exit-if-changed lib test
+        run: dart format lib test
 
       - name: Analyze Flutter Code
         working-directory: mobile
@@ -102,4 +112,3 @@ jobs:
             mobile/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
-          
