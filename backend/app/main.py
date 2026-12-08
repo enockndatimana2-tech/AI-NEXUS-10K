@@ -39,6 +39,16 @@ def init_db():
         """)
         db.execute("CREATE INDEX IF NOT EXISTS idx_integrations_category ON integrations(category)")
         db.execute("CREATE INDEX IF NOT EXISTS idx_integrations_status ON integrations(status)")
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS audit_events (
+                id TEXT PRIMARY KEY,
+                action TEXT NOT NULL,
+                resource_id TEXT NOT NULL,
+                actor TEXT NOT NULL DEFAULT 'admin-token',
+                created_at TEXT NOT NULL
+            )
+        """)
+        db.execute("CREATE INDEX IF NOT EXISTS idx_audit_created_at ON audit_events(created_at)")
         db.commit()
 
 
@@ -162,6 +172,10 @@ def create_integration(payload: IntegrationIn):
                 ",".join(values["capabilities"]), now, now,
             ),
         )
+        db.execute(
+            "INSERT INTO audit_events (id, action, resource_id, created_at) VALUES (?, ?, ?, ?)",
+            (str(uuid4()), "integration.created", integration_id, now),
+        )
         db.commit()
         row = db.execute("SELECT * FROM integrations WHERE id = ?", (integration_id,)).fetchone()
     return serialize(row)
@@ -175,7 +189,30 @@ def create_integration(payload: IntegrationIn):
 def delete_integration(integration_id: str):
     with connect() as db:
         cursor = db.execute("DELETE FROM integrations WHERE id = ?", (integration_id,))
+        if cursor.rowcount:
+            db.execute(
+                "INSERT INTO audit_events (id, action, resource_id, created_at) VALUES (?, ?, ?, ?)",
+                (str(uuid4()), "integration.deleted", integration_id, datetime.now(timezone.utc).isoformat()),
+            )
         db.commit()
     if cursor.rowcount == 0:
         raise HTTPException(status_code=404, detail="Integration not found.")
     return None
+
+
+
+@app.get("/api/v1/admin/audit", dependencies=[Depends(require_admin)])
+def list_audit_events(limit: int = Query(default=50, ge=1, le=200), offset: int = Query(default=0, ge=0)):
+    """Return recent registry write events; secrets and request bodies are never logged."""
+    with connect() as db:
+        rows = db.execute(
+            "SELECT id, action, resource_id, actor, created_at FROM audit_events "
+            "ORDER BY created_at DESC LIMIT ? OFFSET ?",
+            (limit, offset),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+from .mcp_gateway import create_mcp_router
+
+app.include_router(create_mcp_router(list_integrations, get_integration))
