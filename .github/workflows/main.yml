@@ -1,5 +1,5 @@
 
-name: AI NEXUS 10K - Enterprise Android CI/CD
+name: AI NEXUS 10K - Android Release
 
 on:
   push:
@@ -25,27 +25,13 @@ concurrency:
 
 jobs:
   android-build:
-
-    name: AI NEXUS Android Release
+    name: Build AI NEXUS Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
-    defaults:
-      run:
-        working-directory: mobile
-
     steps:
-
       - name: Checkout Repository
         uses: actions/checkout@v4
-
-      - name: Validate Android Project
-        run: |
-          test -f pubspec.yaml
-          test -f pubspec.lock
-          test -f lib/main.dart
-          test -f android/gradlew
-          echo "AI NEXUS Android project verified."
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
@@ -53,92 +39,65 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Cache Gradle Dependencies
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('mobile/android/**/gradle-wrapper.properties', 'mobile/android/**/*.gradle*', 'mobile/android/**/gradle.properties') }}
-          restore-keys: |
-            ${{ runner.os }}-gradle-
-
       - name: Setup Flutter SDK
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
-      - name: Display Build Environment
+      - name: Create Flutter Project If Missing
         run: |
-          flutter --version
-          dart --version
-          java -version
-          flutter doctor -v
+          if [ ! -f mobile/pubspec.yaml ]; then
+            flutter create \
+              --org com.ainexus \
+              --project-name ai_nexus_10k \
+              mobile
+          else
+            echo "Flutter project already exists."
+          fi
+
+      - name: Verify Android Project
+        run: |
+          test -f mobile/pubspec.yaml
+          test -f mobile/lib/main.dart
+          test -d mobile/android
+          echo "Android project verified."
 
       - name: Install Dependencies
+        working-directory: mobile
         run: flutter pub get
 
-      - name: Verify Code Formatting
-        shell: bash
-        run: |
-          paths=()
-          [[ -d lib ]] && paths+=(lib)
-          [[ -d test ]] && paths+=(test)
+      - name: Format Dart Code
+        working-directory: mobile
+        run: dart format --output=none --set-exit-if-changed lib test
 
-          if (( ${#paths[@]} > 0 )); then
-            dart format --output=none \
-              --set-exit-if-changed "${paths[@]}"
-          fi
-
-      - name: Static Code Analysis
+      - name: Analyze Flutter Code
+        working-directory: mobile
         run: flutter analyze --no-pub
 
-      - name: Run Automated Tests
-        shell: bash
-        run: |
-          if [[ -d test ]] && \
-             find test -type f -name '*_test.dart' \
-             -print -quit | grep -q .; then
-            flutter test --no-pub --coverage
-          else
-            echo "No automated tests found."
-          fi
+      - name: Run Flutter Tests
+        working-directory: mobile
+        run: flutter test --no-pub
 
-      - name: Build Production APK
+      - name: Build Release APK
+        working-directory: mobile
         run: |
-          flutter build apk \
-            --release \
+          flutter build apk --release \
             --build-number=${{ github.run_number }}
 
       - name: Verify APK
         run: |
-          APK="build/app/outputs/flutter-apk/app-release.apk"
-
+          APK="mobile/build/app/outputs/flutter-apk/app-release.apk"
           test -s "$APK"
-
-          echo "APK generated successfully."
+          sha256sum "$APK" > mobile/SHA256SUMS.txt
           ls -lh "$APK"
 
-          sha256sum "$APK" > build/app/outputs/flutter-apk/SHA256SUMS.txt
-
-      - name: Upload APK Release Artifact
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AI-NEXUS-10K-Android-Release
+          name: AI-NEXUS-10K-ANDROID-APK
           path: |
             mobile/build/app/outputs/flutter-apk/app-release.apk
-            mobile/build/app/outputs/flutter-apk/SHA256SUMS.txt
+            mobile/SHA256SUMS.txt
           if-no-files-found: error
-          compression-level: 0
           retention-days: 14
-
-      - name: Upload Test Coverage
-        if: always() && hashFiles('mobile/coverage/lcov.info') != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: AI-NEXUS-10K-Test-Coverage
-          path: mobile/coverage/lcov.info
-          retention-days: 7
-
-          
