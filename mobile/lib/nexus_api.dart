@@ -1,39 +1,83 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+
 class NexusApi {
-  static const baseUrl = 'https://ai-nexus-10k-production.up.railway.app';
+  // Set with: flutter build apk --dart-define=API_BASE_URL=https://your-service.onrender.com
+  static const baseUrl = String.fromEnvironment('API_BASE_URL');
   final http.Client _client;
+
   NexusApi({http.Client? client}) : _client = client ?? http.Client();
+
+  Uri _uri(String path, [Map<String, String>? query]) {
+    final configured = baseUrl.trim();
+    if (configured.isEmpty) {
+      throw StateError(
+        'Backend URL is not configured. Build the app with '
+        '--dart-define=API_BASE_URL=https://YOUR-RENDER-SERVICE.onrender.com',
+      );
+    }
+    final parsed = Uri.tryParse(configured);
+    if (parsed == null || !parsed.hasAuthority ||
+        (parsed.scheme != 'https' && parsed.scheme != 'http')) {
+      throw StateError('API_BASE_URL must be a valid http:// or https:// URL.');
+    }
+    return parsed.resolve(path).replace(queryParameters: query);
+  }
+
+  Future<bool> health() async {
+    final response = await _client.get(_uri('/health'))
+        .timeout(const Duration(seconds: 15));
+    return response.statusCode == 200;
+  }
+
   Future<List<Map<String, dynamic>>> integrations({String query = ''}) async {
-    final uri = Uri.parse('$baseUrl/api/v1/integrations').replace(queryParameters: {'limit': '100', if (query.trim().isNotEmpty) 'q': query.trim()});
+    final uri = _uri('/api/v1/integrations', {
+      'limit': '100',
+      if (query.trim().isNotEmpty) 'q': query.trim(),
+    });
     final response = await _client.get(uri).timeout(const Duration(seconds: 20));
-    if (response.statusCode != 200) throw Exception('Registry request failed.');
+    if (response.statusCode != 200) {
+      throw Exception('Registry request failed (HTTP ${response.statusCode}).');
+    }
     final data = jsonDecode(response.body);
     if (data is! List) throw const FormatException('Unexpected registry response.');
     return data.cast<Map<String, dynamic>>();
   }
+
   Future<List<Map<String, dynamic>>> candidates({String query = ''}) async {
-    final uri = Uri.parse('$baseUrl/api/v1/discovery/candidates').replace(queryParameters: {if (query.trim().isNotEmpty) 'q': query.trim()});
+    final uri = _uri('/api/v1/discovery/candidates', {
+      if (query.trim().isNotEmpty) 'q': query.trim(),
+    });
     final response = await _client.get(uri).timeout(const Duration(seconds: 20));
-    if (response.statusCode != 200) throw Exception('Discovery request failed.');
+    if (response.statusCode != 200) {
+      throw Exception('Discovery request failed (HTTP ${response.statusCode}).');
+    }
     final data = jsonDecode(response.body) as Map<String, dynamic>;
     return (data['items'] as List).cast<Map<String, dynamic>>();
   }
+
   Future<String> chat(List<Map<String, String>> messages) async {
     final response = await _client.post(
-      Uri.parse('$baseUrl/api/v1/chat'),
+      _uri('/api/v1/chat'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'messages': messages}),
     ).timeout(const Duration(seconds: 70));
-    final data = jsonDecode(response.body);
+
+    dynamic data;
+    try {
+      data = jsonDecode(response.body);
+    } on FormatException {
+      throw Exception('The backend returned an invalid response (HTTP ${response.statusCode}).');
+    }
     if (response.statusCode != 200) {
       final detail = data is Map ? data['detail'] : null;
-      throw Exception(detail?.toString() ?? 'AI request failed.');
+      throw Exception(detail?.toString() ?? 'AI request failed (HTTP ${response.statusCode}).');
     }
     if (data is! Map || data['reply'] is! String) {
       throw const FormatException('Unexpected AI response.');
     }
     return data['reply'] as String;
   }
+
   void close() => _client.close();
 }
