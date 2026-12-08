@@ -15,7 +15,7 @@ AI NEXUS 10K is a Flutter Android client and FastAPI backend for discovering, ca
 ## Backend capabilities
 
 - `GET /health` — health check
-- `POST /api/v1/chat` — OpenAI-compatible AI chat proxy; provider key remains server-side
+- `POST /api/v1/chat` — authenticated OpenAI-compatible AI chat proxy with General, Research, Coding, Writing and Tutor modes; provider key remains server-side
 - `GET /api/v1/integrations` and `GET /api/v1/integrations/{id}` — searchable integration registry
 - `GET /api/v1/discovery/candidates` — curated discovery catalog
 - Admin-token protected registry create/delete, candidate import and audit endpoints
@@ -61,7 +61,7 @@ export NEXUS_ADMIN_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsa
 uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-Set `OPENAI_API_KEY` in the backend environment to enable chat. Interactive API docs are available at `/docs`.
+Set `OPENAI_API_KEY` in the backend environment to enable chat. `OPENAI_MODEL` selects the provider model and `OPENAI_BASE_URL` selects an OpenAI-compatible endpoint; both are configured on the server, never in the APK. The mobile chat offers five guided modes: General, Research, Coding, Writing and Tutor. Research mode does not imply live web browsing; connect a browsing/search adapter before advertising live research. Interactive API docs are available at `/docs`.
 
 ## Security and production readiness
 
