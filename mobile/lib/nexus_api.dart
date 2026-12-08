@@ -94,8 +94,14 @@ class NexusApi {
 
   Future<void> recordEvent(String eventType) async {
     if (authToken == null) return;
-    await _client.post(_uri('/api/v1/events', {'event_type': eventType}),
-      headers: _authHeaders).timeout(const Duration(seconds: 10));
+    // Analytics must never block a screen or create an unhandled async error.
+    // A failed event write is non-critical; core app requests continue normally.
+    try {
+      await _client.post(_uri('/api/v1/events', {'event_type': eventType}),
+        headers: _authHeaders).timeout(const Duration(seconds: 8));
+    } catch (_) {
+      // Best-effort telemetry only.
+    }
   }
 
   Future<bool> health() async {
