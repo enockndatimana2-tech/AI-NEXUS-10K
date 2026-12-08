@@ -1,6 +1,6 @@
 # AI NEXUS API — Discovery, Registry & MCP Gateway v0.2
 
-AI NEXUS provides a searchable integration catalog, protected registry writes, a metadata-only audit trail, and a read-only Model Context Protocol (MCP) gateway. The 10K target is a catalog capacity goal; records must be sourced and verified before being described as live integrations.
+AI NEXUS provides a searchable integration catalog, protected registry writes, email/password accounts with signed bearer sessions, per-user usage analytics, a plugin catalogue with per-user install preferences, a metadata-only audit trail, and a read-only Model Context Protocol (MCP) gateway. The 10K target is a catalog capacity goal; records must be sourced and verified before being described as live integrations.
 
 ## Run locally
 
@@ -22,6 +22,10 @@ Open `/docs` for interactive API documentation and `/health` for the health chec
 - `GET /api/v1/integrations/{id}` — retrieve one record.
 - `POST /api/v1/integrations` — create a record; requires `X-Admin-Token`.
 - `DELETE /api/v1/integrations/{id}` — delete a record; requires `X-Admin-Token`.\n- `GET /api/v1/admin/audit` — recent registry changes; requires `X-Admin-Token`.\n- `POST /mcp` — MCP JSON-RPC endpoint with `initialize`, `ping`, `tools/list`, and read-only `tools/call`. Exposes `search_integrations` and `get_integration`.
+- `POST /api/v1/auth/register` and `/api/v1/auth/login` — email/password registration and sign-in; passwords are PBKDF2-HMAC-SHA256 hashed and sessions are signed bearer tokens.
+- `GET /api/v1/auth/me` and `/api/v1/auth/usage` — current account and per-user activity summary.
+- `GET /api/v1/plugins` and plugin install/settings routes — catalogue browsing and per-user install preferences; catalogue installation does not create a live provider connection.
+- `GET /api/v1/admin/analytics` — admin-token protected account and usage aggregates.
 
 Registry writes fail closed when `NEXUS_ADMIN_TOKEN` is missing. Keep that token on trusted server-side clients only; never embed it in the Android APK.
 
@@ -38,4 +42,4 @@ The service binds to localhost port 8000. Put a TLS reverse proxy (for example C
 
 ## Production hardening still required
 
-Before public enterprise use, add user identity/OAuth, role-based authorization, per-user API keys, rate limiting, audit events, database migrations, PostgreSQL, secret rotation, monitoring, backups, and provider-specific adapter tests. Do not store provider secrets in registry records.
+The current account foundation does not yet include email verification, password reset, OAuth, refresh-token rotation, role-based user administration, or login/chat rate limiting. Registry audit events cover registry writes; extend audit coverage to security-sensitive account and plugin actions. Add database migrations and a managed PostgreSQL deployment before relying on the service for larger multi-user workloads. Configure automated backups, restore tests, secret rotation, monitoring and alerting. Implement and test provider-specific OAuth/API adapters before describing any catalogue item as connected. Do not store provider secrets in registry records or the Android APK.
