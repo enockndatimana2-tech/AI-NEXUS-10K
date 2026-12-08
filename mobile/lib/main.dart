@@ -457,18 +457,15 @@ class _ChatPageState extends State<ChatPage> {
   ];
   bool sending = false;
   bool speechAvailable = false;
+  bool voiceInitialized = false;
   bool listening = false;
   bool voiceReplies = false;
   String selectedMode = 'general';
   String? error;
 
-  @override
-  void initState() {
-    super.initState();
-    _initializeVoice();
-  }
-
-  Future<void> _initializeVoice() async {
+  Future<bool> _initializeVoice() async {
+    if (voiceInitialized) return speechAvailable;
+    voiceInitialized = true;
     try {
       final available = await speech.initialize(
         onStatus: (_) {
@@ -478,10 +475,15 @@ class _ChatPageState extends State<ChatPage> {
           if (mounted) setState(() => error = speechError.errorMsg);
         },
       );
-      await tts.setSpeechRate(0.48);
-      if (mounted) setState(() => speechAvailable = available);
+      if (mounted) {
+        setState(() => speechAvailable = available);
+      } else {
+        speechAvailable = available;
+      }
+      return available;
     } catch (_) {
       if (mounted) setState(() => speechAvailable = false);
+      return false;
     }
   }
 
@@ -491,8 +493,10 @@ class _ChatPageState extends State<ChatPage> {
       if (mounted) setState(() => listening = false);
       return;
     }
-    if (!speechAvailable) {
-      setState(() => error = 'Voice input is unavailable. Check microphone permission and Android speech services.');
+    if (!await _initializeVoice()) {
+      if (mounted) {
+        setState(() => error = 'Voice input is unavailable. Check microphone permission and Android speech services.');
+      }
       return;
     }
     try {
@@ -532,7 +536,10 @@ class _ChatPageState extends State<ChatPage> {
         sending = false;
       });
       if (voiceReplies) {
-        try { await tts.speak(answer); } catch (_) {}
+        try {
+          await tts.setSpeechRate(0.48);
+          await tts.speak(answer);
+        } catch (_) {}
       }
     } catch (e) {
       if (!mounted) return;
