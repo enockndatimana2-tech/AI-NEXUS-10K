@@ -1,6 +1,6 @@
 
 import 'package:flutter/material.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'nexus_api.dart';
 import 'auth_page.dart';
 import 'plugin_hub_page.dart';
@@ -511,7 +511,7 @@ class _ChatPageState extends State<ChatPage> {
                   ? Text(item['content'] ?? '')
                   : MarkdownBody(
                       data: (item['content'] ?? '').replaceAll(
-                        RegExp(r'<br\\s*/?>', caseSensitive: false),
+                        RegExp(r'<br\s*/?>', caseSensitive: false),
                         ' • ',
                       ),
                       selectable: true,
