@@ -22,7 +22,7 @@ class _TermuxIntegrationSectionState extends State<TermuxIntegrationSection> {
         package: 'com.termux',
       );
       final available = await intent.canResolveActivity();
-      if (!available) {
+      if (available != true) {
         setState(() => status = 'Termux is not installed. Install it from the official source, then return here.');
         return;
       }
