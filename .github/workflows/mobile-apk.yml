@@ -43,7 +43,7 @@ jobs:
       - name: Test
         run: flutter test --no-pub
       - name: Build release APK
-        run: flutter build apk --release --dart-define=API_BASE_URL="${{ vars.NEXUS_API_BASE_URL }}"
+        run: flutter build apk --release --dart-define=API_BASE_URL="${{ vars.NEXUS_API_BASE_URL || 'https://ai-nexus-10k-api.onrender.com' }}"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
