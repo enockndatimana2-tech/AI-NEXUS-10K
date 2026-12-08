@@ -1,8 +1,13 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'nexus_api.dart';
 import 'auth_page.dart';
 import 'plugin_hub_page.dart';
+import 'terminal_bridge_page.dart';
+import 'legal_page.dart';
+import 'language_support.dart';
 
 void main() {
   runApp(const AINexusApp());
@@ -16,7 +21,11 @@ class AINexusApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return ValueListenableBuilder<Locale>(
+      valueListenable: NexusLanguage.locale,
+      builder: (context, locale, _) => MaterialApp(
+      locale: locale,
+      supportedLocales: NexusLanguage.supported.keys.map((code) => Locale(code)),
       debugShowCheckedModeBanner: false,
       title: 'AI NEXUS 10K',
       theme: ThemeData(
@@ -29,7 +38,7 @@ class AINexusApp extends StatelessWidget {
         useMaterial3: true,
       ),
       home: const AuthGate(),
-    );
+    ));
   }
 }
 
@@ -86,27 +95,27 @@ class _NexusHomeState extends State<NexusHome> {
           NavigationDestination(
             icon: Icon(Icons.dashboard_outlined),
             selectedIcon: Icon(Icons.dashboard),
-            label: 'Home',
+            label: NexusLanguage.text(context, 'home'),
           ),
           NavigationDestination(
             icon: Icon(Icons.chat_bubble_outline),
             selectedIcon: Icon(Icons.chat),
-            label: 'Chat',
+            label: NexusLanguage.text(context, 'chat'),
           ),
           NavigationDestination(
             icon: Icon(Icons.build_outlined),
             selectedIcon: Icon(Icons.build),
-            label: 'Tools',
+            label: NexusLanguage.text(context, 'tools'),
           ),
           NavigationDestination(
             icon: Icon(Icons.extension_outlined),
             selectedIcon: Icon(Icons.extension),
-            label: 'Plugins',
+            label: NexusLanguage.text(context, 'plugins'),
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person),
-            label: 'Profile',
+            label: NexusLanguage.text(context, 'profile'),
           ),
         ],
       ),
@@ -130,6 +139,7 @@ class _DashboardPageState extends State<DashboardPage> {
   int integrationCount = 0;
   int discoveryCount = 0;
   int usageCount = 0;
+  List<Map<String, dynamic>> recentActivity = [];
   DateTime? lastChecked;
 
   @override
@@ -159,7 +169,10 @@ class _DashboardPageState extends State<DashboardPage> {
         ]);
         registered = results[0] as List<Map<String, dynamic>>;
         discovered = results[1] as List<Map<String, dynamic>>;
-        usageCount = (results[2] as Map<String, dynamic>)['total_events'] as int? ?? 0;
+        final usage = results[2] as Map<String, dynamic>;
+        usageCount = usage['total_events'] as int? ?? 0;
+        recentActivity = (usage['last_7_days'] as List? ?? const [])
+            .cast<Map<String, dynamic>>();
       }
       if (!mounted) return;
       setState(() {
@@ -282,6 +295,20 @@ class _DashboardPageState extends State<DashboardPage> {
               ]),
             ),
           ],
+          if (!loading && recentActivity.isNotEmpty) ...[
+            const SizedBox(height: 22),
+            const Text('ACTIVITY · LAST 7 DAYS', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1.2, color: Colors.white70)),
+            const SizedBox(height: 8),
+            ...recentActivity.take(5).map((item) => Card(
+              color: const Color(0xFF111827),
+              child: ListTile(
+                dense: true,
+                leading: const Icon(Icons.bolt, color: nexusBlue),
+                title: Text(item['event_type']?.toString() ?? 'Activity'),
+                trailing: Text((item['count'] ?? 0).toString(), style: const TextStyle(fontWeight: FontWeight.bold, color: nexusBlue)),
+              ),
+            )),
+          ],
           const SizedBox(height: 24),
           const Text('QUICK ACCESS', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1.2, color: Colors.white70)),
           const SizedBox(height: 12),
@@ -307,7 +334,7 @@ class _DashboardPageState extends State<DashboardPage> {
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('LIVE OPERATIONS', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: .6)),
                 SizedBox(height: 5),
-                Text('Dashboard figures are read from the backend registry. Request analytics and historical charts will appear when event tracking is added to the server.',
+                Text('Dashboard figures and the seven-day activity summary are read from your account and the backend registry. Detailed trend charts can be added as the analytics service grows.',
                   style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.45)),
               ])),
             ]),
@@ -428,12 +455,71 @@ class ChatPage extends StatefulWidget {
 
 class _ChatPageState extends State<ChatPage> {
   final api = NexusApi();
+  final stt.SpeechToText speech = stt.SpeechToText();
+  final FlutterTts tts = FlutterTts();
   final controller = TextEditingController();
   final messages = <Map<String, String>>[
     {'role': 'assistant', 'content': 'Welcome to AI NEXUS 10K. Ask me anything.'},
   ];
   bool sending = false;
+  bool speechAvailable = false;
+  bool voiceInitialized = false;
+  bool listening = false;
+  bool voiceReplies = false;
+  String selectedMode = 'general';
   String? error;
+
+  Future<bool> _initializeVoice() async {
+    if (voiceInitialized) return speechAvailable;
+    voiceInitialized = true;
+    try {
+      final available = await speech.initialize(
+        onStatus: (_) {
+          if (mounted) setState(() => listening = speech.isListening);
+        },
+        onError: (speechError) {
+          if (mounted) setState(() => error = speechError.errorMsg);
+        },
+      );
+      if (mounted) {
+        setState(() => speechAvailable = available);
+      } else {
+        speechAvailable = available;
+      }
+      return available;
+    } catch (_) {
+      if (mounted) setState(() => speechAvailable = false);
+      return false;
+    }
+  }
+
+  Future<void> _toggleListening() async {
+    if (speech.isListening) {
+      await speech.stop();
+      if (mounted) setState(() => listening = false);
+      return;
+    }
+    if (!await _initializeVoice()) {
+      if (mounted) {
+        setState(() => error = 'Voice input is unavailable. Check microphone permission and Android speech services.');
+      }
+      return;
+    }
+    try {
+      await speech.listen(onResult: (result) {
+        if (!mounted) return;
+        final words = result.recognizedWords;
+        controller.value = TextEditingValue(
+          text: words,
+          selection: TextSelection.collapsed(offset: words.length),
+        );
+        setState(() {});
+      });
+      if (mounted) setState(() => listening = speech.isListening);
+    } catch (e) {
+      if (mounted) setState(() => error = 'Voice input failed: $e');
+    }
+  }
 
   Future<void> sendMessage() async {
     final text = controller.text.trim();
@@ -446,12 +532,21 @@ class _ChatPageState extends State<ChatPage> {
     });
     try {
       api.recordEvent('chat.sent');
-      final answer = await api.chat(messages);
+      final requestMessages = messages.length > 30
+          ? messages.sublist(messages.length - 30)
+          : messages;
+      final answer = await api.chat(requestMessages, mode: selectedMode);
       if (!mounted) return;
       setState(() {
         messages.add({'role': 'assistant', 'content': answer});
         sending = false;
       });
+      if (voiceReplies) {
+        try {
+          await tts.setSpeechRate(0.48);
+          await tts.speak(answer);
+        } catch (_) {}
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -463,6 +558,8 @@ class _ChatPageState extends State<ChatPage> {
 
   @override
   void dispose() {
+    speech.stop().then<void>((_) {}, onError: (_) {});
+    tts.stop().then<void>((_) {}, onError: (_) {});
     controller.dispose();
     api.close();
     super.dispose();
@@ -471,9 +568,47 @@ class _ChatPageState extends State<ChatPage> {
   @override
   Widget build(BuildContext context) {
     return Column(children: [
-      const Padding(
-        padding: EdgeInsets.all(16),
-        child: Text('NEXUS AI ASSISTANT', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 19)),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 12, 8),
+        child: Row(children: [
+          const Expanded(
+            child: Text('NEXUS AI ASSISTANT',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+          ),
+          DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: selectedMode,
+              dropdownColor: const Color(0xFF172033),
+              style: const TextStyle(color: nexusBlue, fontSize: 13),
+              items: const [
+                DropdownMenuItem(value: 'general', child: Text('General')),
+                DropdownMenuItem(value: 'research', child: Text('Research')),
+                DropdownMenuItem(value: 'coding', child: Text('Coding')),
+                DropdownMenuItem(value: 'writing', child: Text('Writing')),
+                DropdownMenuItem(value: 'tutor', child: Text('Tutor')),
+                DropdownMenuItem(value: 'cybersecurity', child: Text('Kali & CyberSec')),
+              ],
+              onChanged: sending ? null : (value) {
+                if (value != null) setState(() => selectedMode = value);
+              },
+            ),
+          ),
+          IconButton(
+            tooltip: voiceReplies ? 'Turn off spoken replies' : 'Turn on spoken replies',
+            onPressed: () => setState(() => voiceReplies = !voiceReplies),
+            icon: Icon(voiceReplies ? Icons.volume_up : Icons.volume_off, color: voiceReplies ? nexusBlue : Colors.white54),
+          ),
+          IconButton(
+            tooltip: 'New conversation',
+            onPressed: sending ? null : () => setState(() {
+              messages
+                ..clear()
+                ..add({'role': 'assistant', 'content': 'New conversation started. How can I help?'});
+              error = null;
+            }),
+            icon: const Icon(Icons.add_comment_outlined),
+          ),
+        ]),
       ),
       Expanded(child: ListView.builder(
         padding: const EdgeInsets.all(16),
@@ -522,7 +657,12 @@ class _ChatPageState extends State<ChatPage> {
             ),
             onSubmitted: (_) => sendMessage(),
           )),
-          const SizedBox(width: 8),
+          IconButton(
+            tooltip: listening ? 'Stop voice input' : 'Speak your message',
+            onPressed: sending ? null : _toggleListening,
+            icon: Icon(listening ? Icons.mic : Icons.mic_none, color: listening ? Colors.redAccent : nexusBlue),
+          ),
+          const SizedBox(width: 4),
           IconButton.filled(
             onPressed: sending ? null : sendMessage,
             icon: const Icon(Icons.send),
@@ -565,6 +705,19 @@ class _ToolsPageState extends State<ToolsPage> {
   Widget build(BuildContext context) {
     final entries = [...integrations.map((item) => {...item, '_source': 'Registry'}), ...candidates.map((item) => {...item, '_source': 'Discovery'})];
     return Column(children: [
+      Card(
+        color: const Color(0xFF172033),
+        margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+        child: ListTile(
+          leading: const Icon(Icons.terminal, color: nexusBlue),
+          title: const Text('Kali / Termux Terminal', style: TextStyle(fontWeight: FontWeight.bold)),
+          subtitle: const Text('Connect securely to the local Termux bridge on this phone.'),
+          trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const TerminalBridgePage()),
+          ),
+        ),
+      ),
       Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('AI INTEGRATION HUB', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
         const SizedBox(height: 6), const Text('Browse the live registry and curated AI service catalog.', style: TextStyle(color: Colors.white60)),
@@ -619,13 +772,23 @@ class ProfilePage extends StatelessWidget {
           const CircleAvatar(radius: 45, backgroundColor: Color(0xFF312E81),
             child: Icon(Icons.person, size: 48)),
           const SizedBox(height: 18),
-          const Text('YOUR ACCOUNT', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22)),
+          Text(NexusLanguage.text(context, 'account'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22)),
           const SizedBox(height: 8),
           SelectableText(email, style: const TextStyle(color: Colors.white70)),
           const SizedBox(height: 24),
-          const Chip(avatar: Icon(Icons.verified_user, color: nexusBlue), label: Text('Verified session')),
+          const Chip(avatar: Icon(Icons.verified_user, color: nexusBlue), label: Text(NexusLanguage.text(context, 'signed_in'))),
           const SizedBox(height: 18),
-          OutlinedButton.icon(onPressed: onLogout, icon: const Icon(Icons.logout), label: const Text('Sign out')),
+          const NexusLanguagePicker(),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const LegalHubPage()),
+            ),
+            icon: const Icon(Icons.policy_outlined),
+            label: Text(NexusLanguage.text(context, 'legal')),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(onPressed: onLogout, icon: const Icon(Icons.logout), label: Text(NexusLanguage.text(context, 'sign_out'))),
         ]),
       ),
     );

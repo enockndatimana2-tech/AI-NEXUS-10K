@@ -73,7 +73,7 @@ class NexusApi {
     final data = jsonDecode(response.body);
     if (response.statusCode < 200 || response.statusCode >= 300 || data is! Map) {
       final detail = data is Map ? data['detail'] : null;
-      throw Exception(detail?.toString() ?? 'Account request failed (HTTP \${response.statusCode}).');
+      throw Exception(detail?.toString() ?? 'Account request failed (HTTP ${response.statusCode}).');
     }
     return Map<String, dynamic>.from(data);
   }
@@ -130,11 +130,14 @@ class NexusApi {
     return (data['items'] as List).cast<Map<String, dynamic>>();
   }
 
-  Future<String> chat(List<Map<String, String>> messages) async {
+  Future<String> chat(
+    List<Map<String, String>> messages, {
+    String mode = 'general',
+  }) async {
     final response = await _client.post(
       _uri('/api/v1/chat'),
       headers: {'Content-Type': 'application/json', ..._authHeaders},
-      body: jsonEncode({'messages': messages}),
+      body: jsonEncode({'messages': messages, 'mode': mode}),
     ).timeout(const Duration(seconds: 70));
 
     dynamic data;
@@ -162,7 +165,7 @@ class NexusApi {
       headers: _authHeaders,
     ).timeout(const Duration(seconds: 20));
     if (response.statusCode != 200) {
-      throw Exception('Plugin catalog request failed (HTTP \${response.statusCode}).');
+      throw Exception('Plugin catalog request failed (HTTP ${response.statusCode}).');
     }
     return Map<String, dynamic>.from(jsonDecode(response.body) as Map);
   }
@@ -183,7 +186,7 @@ class NexusApi {
       _uri('/api/v1/plugins/$pluginId/install'),
       headers: _authHeaders,
     ).timeout(const Duration(seconds: 20));
-    if (response.statusCode != 200) throw Exception('Could not uninstall plugin (HTTP \${response.statusCode}).');
+    if (response.statusCode != 200) throw Exception('Could not uninstall plugin (HTTP ${response.statusCode}).');
   }
 
   Future<void> updatePluginSettings(String pluginId, {bool? enabled, Map<String, dynamic> settings = const {}}) async {

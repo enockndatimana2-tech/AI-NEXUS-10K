@@ -15,7 +15,7 @@ AI NEXUS 10K is a Flutter Android client and FastAPI backend for discovering, ca
 ## Backend capabilities
 
 - `GET /health` — health check
-- `POST /api/v1/chat` — OpenAI-compatible AI chat proxy; provider key remains server-side
+- `POST /api/v1/chat` — authenticated OpenAI-compatible AI chat proxy with General, Research, Coding, Writing, Tutor and Kali & Cybersecurity modes; provider key remains server-side
 - `GET /api/v1/integrations` and `GET /api/v1/integrations/{id}` — searchable integration registry
 - `GET /api/v1/discovery/candidates` — curated discovery catalog
 - Admin-token protected registry create/delete, candidate import and audit endpoints
@@ -61,8 +61,31 @@ export NEXUS_ADMIN_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsa
 uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-Set `OPENAI_API_KEY` in the backend environment to enable chat. Interactive API docs are available at `/docs`.
+Set `OPENAI_API_KEY` in the backend environment to enable chat. `OPENAI_MODEL` selects the provider model and `OPENAI_BASE_URL` selects an OpenAI-compatible endpoint; both are configured on the server, never in the APK. The mobile chat offers six guided modes: General, Research, Coding, Writing, Tutor and Kali & Cybersecurity. Android voice input and spoken replies are available when the device provides compatible speech-recognition and text-to-speech services. Cybersecurity mode provides defensive guidance, authorized assessment planning, Kali tool explanations, Linux/network fundamentals, hardening and incident-response help. It does not execute commands on the phone or connect to a Kali machine; a separately authorized and audited device integration is required for that. Research mode does not imply live web browsing; connect a browsing/search adapter before advertising live research. Interactive API docs are available at `/docs`.
+
+## Local Termux diagnostics bridge
+
+The Android app includes a local diagnostics screen that can connect to a Python bridge running in Termux on the same Android phone. It is not a remote shell and is not exposed through Railway.
+
+1. In Termux, install the optional diagnostic commands with `pkg install procps iproute2 -y`.
+2. Create a private token once:
+   `python -c "import secrets,pathlib; p=pathlib.Path.home()/'.nexus_bridge_token'; p.write_text(secrets.token_urlsafe(32)); p.chmod(0o600); print('Token created')"`
+3. Follow [the Termux bridge setup guide](docs/TERMUX_BRIDGE.md) to create and start the local bridge. Keep Termux running.
+4. View the token locally in Termux with `cat ~/.nexus_bridge_token`, then paste it directly into the app. Never send it in chat or commit it to GitHub.
+5. The app connects to `http://localhost:8765` and enables only the bridge's fixed read-only diagnostics allowlist.
+
+This bridge exposes Termux diagnostics only. Kali Linux / NetHunter tools require a separate NetHunter installation and are not installed or provisioned by this app. Stopping Termux stops the bridge. The first implementation does not allow arbitrary shell commands.
 
 ## Security and production readiness
 
 Before enterprise production, complete and verify user identity/OAuth, role-based access, per-user API keys, rate limiting, PostgreSQL migrations, backups, monitoring, secret rotation, tenant isolation, and provider-specific adapter tests. Never embed provider credentials or the admin token in the APK.
+
+
+## Legal notices
+
+The Android app includes in-app Copyright, Privacy Policy, and Disclaimer pages under **Profile → Copyright · Privacy · Disclaimer**. The corresponding source documents are in `docs/COPYRIGHT.md`, `docs/PRIVACY_POLICY.md`, and `docs/DISCLAIMER.md`. These notices describe the current implementation and should receive jurisdiction-specific legal review and a monitored publisher contact before public release.
+
+
+## Multilingual interface
+
+The Android client includes a language selector in **Profile → App language** with English, Kinyarwanda, French and Kiswahili. The current translation coverage includes the primary navigation and account/legal controls; other screens and legal documents may still display English while translations are expanded. Language selection currently applies during the running app session.
