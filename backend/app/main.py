@@ -107,6 +107,11 @@ def serialize(row: sqlite3.Row) -> IntegrationOut:
     return IntegrationOut(**item)
 
 
+@app.get("/")
+def root():
+    return {"service": "AI NEXUS 10K API", "status": "online", "docs": "/docs", "health": "/health"}
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "ai-nexus-api", "version": app.version}
