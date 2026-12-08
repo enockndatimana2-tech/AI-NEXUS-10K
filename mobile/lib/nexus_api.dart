@@ -4,6 +4,11 @@ import 'package:http/http.dart' as http;
 class NexusApi {
   // Set with: flutter build apk --dart-define=API_BASE_URL=https://your-railway-domain.up.railway.app
   static const baseUrl = String.fromEnvironment('API_BASE_URL');
+  static String? authToken;
+
+  Map<String, String> get _authHeaders => {
+    if (authToken != null) 'Authorization': 'Bearer $authToken',
+  };
   final http.Client _client;
 
   NexusApi({http.Client? client}) : _client = client ?? http.Client();
@@ -24,6 +29,41 @@ class NexusApi {
     return parsed.resolve(path).replace(queryParameters: query);
   }
 
+  Future<Map<String, dynamic>> register(String email, String password) async {
+    return _authRequest('/api/v1/auth/register', email, password);
+  }
+
+  Future<Map<String, dynamic>> login(String email, String password) async {
+    return _authRequest('/api/v1/auth/login', email, password);
+  }
+
+  Future<Map<String, dynamic>> _authRequest(String path, String email, String password) async {
+    final response = await _client.post(
+      _uri(path),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'email': email.trim(), 'password': password}),
+    ).timeout(const Duration(seconds: 25));
+    final data = jsonDecode(response.body);
+    if (response.statusCode < 200 || response.statusCode >= 300 || data is! Map) {
+      final detail = data is Map ? data['detail'] : null;
+      throw Exception(detail?.toString() ?? 'Account request failed (HTTP \${response.statusCode}).');
+    }
+    return Map<String, dynamic>.from(data);
+  }
+
+  Future<Map<String, dynamic>> currentUser() async {
+    final response = await _client.get(_uri('/api/v1/auth/me'), headers: _authHeaders)
+        .timeout(const Duration(seconds: 20));
+    if (response.statusCode != 200) throw Exception('Session expired. Please sign in again.');
+    return Map<String, dynamic>.from(jsonDecode(response.body) as Map);
+  }
+
+  Future<void> recordEvent(String eventType) async {
+    if (authToken == null) return;
+    await _client.post(_uri('/api/v1/events', {'event_type': eventType}),
+      headers: _authHeaders).timeout(const Duration(seconds: 10));
+  }
+
   Future<bool> health() async {
     final response = await _client.get(_uri('/health'))
         .timeout(const Duration(seconds: 15));
@@ -35,7 +75,7 @@ class NexusApi {
       'limit': '100',
       if (query.trim().isNotEmpty) 'q': query.trim(),
     });
-    final response = await _client.get(uri).timeout(const Duration(seconds: 20));
+    final response = await _client.get(uri, headers: _authHeaders).timeout(const Duration(seconds: 20));
     if (response.statusCode != 200) {
       throw Exception('Registry request failed (HTTP ${response.statusCode}).');
     }
@@ -59,7 +99,7 @@ class NexusApi {
   Future<String> chat(List<Map<String, String>> messages) async {
     final response = await _client.post(
       _uri('/api/v1/chat'),
-      headers: {'Content-Type': 'application/json'},
+      headers: {'Content-Type': 'application/json', ..._authHeaders},
       body: jsonEncode({'messages': messages}),
     ).timeout(const Duration(seconds: 70));
 
