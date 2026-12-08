@@ -358,46 +358,74 @@ class _ChatPageState extends State<ChatPage> {
   }
 }
 
-class ToolsPage extends StatelessWidget {
+class ToolsPage extends StatefulWidget {
   const ToolsPage({super.key});
-
-  final tools = const [
-    ['Text Generator', Icons.edit],
-    ['Code Assistant', Icons.code],
-    ['Idea Generator', Icons.lightbulb],
-    ['Study Assistant', Icons.school],
-    ['Voice Assistant', Icons.mic],
-    ['Productivity', Icons.bolt],
-  ];
-
+  @override
+  State<ToolsPage> createState() => _ToolsPageState();
+}
+class _ToolsPageState extends State<ToolsPage> {
+  final api = NexusApi();
+  final searchController = TextEditingController();
+  List<Map<String, dynamic>> integrations = [];
+  List<Map<String, dynamic>> candidates = [];
+  bool loading = true;
+  String? error;
+  @override
+  void initState() { super.initState(); load(); }
+  @override
+  void dispose() { searchController.dispose(); api.close(); super.dispose(); }
+  Future<void> load({String query = ''}) async {
+    setState(() { loading = true; error = null; });
+    try {
+      final values = await Future.wait([api.integrations(query: query), api.candidates(query: query)]);
+      if (!mounted) return;
+      setState(() { integrations = values[0]; candidates = values[1]; loading = false; });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { error = e.toString().replaceFirst('Exception: ', ''); loading = false; });
+    }
+  }
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(18),
-      children: [
-        const Text(
-          'SMART TOOLS',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 16),
-        for (final tool in tools)
-          Card(
-            color: const Color(0xFF172033),
-            child: ListTile(
-              leading: Icon(tool[1] as IconData, color: nexusBlue),
-              title: Text(tool[0] as String),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 15),
-              onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('${tool[0]} will be activated in a later stage.'),
-                  ),
-                );
-              },
-            ),
-          ),
-      ],
-    );
+    final entries = [...integrations.map((item) => {...item, '_source': 'Registry'}), ...candidates.map((item) => {...item, '_source': 'Discovery'})];
+    return Column(children: [
+      Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('AI INTEGRATION HUB', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 6), const Text('Browse the live registry and curated AI service catalog.', style: TextStyle(color: Colors.white60)),
+        const SizedBox(height: 12), TextField(controller: searchController, onSubmitted: (value) => load(query: value), decoration: InputDecoration(
+          hintText: 'Search AI services...', prefixIcon: const Icon(Icons.search), filled: true, fillColor: const Color(0xFF172033),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+          suffixIcon: IconButton(icon: const Icon(Icons.arrow_forward), onPressed: () => load(query: searchController.text)),
+        )), const SizedBox(height: 8),
+        Row(children: [Text('${integrations.length} registered', style: const TextStyle(color: nexusBlue)), const SizedBox(width: 14), Text('${candidates.length} discovery candidates', style: const TextStyle(color: Colors.white60))]),
+      ])),
+      if (loading) const Expanded(child: Center(child: CircularProgressIndicator()))
+      else if (error != null) Expanded(child: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.cloud_off, size: 42, color: Colors.orangeAccent), const SizedBox(height: 12), Text(error!, textAlign: TextAlign.center),
+        const SizedBox(height: 12), FilledButton.icon(onPressed: () => load(query: searchController.text), icon: const Icon(Icons.refresh), label: const Text('Retry')),
+      ]))))
+      else if (entries.isEmpty) const Expanded(child: Center(child: Text('No AI services found. Try another search.')))
+      else Expanded(child: RefreshIndicator(onRefresh: () => load(query: searchController.text), child: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 16), itemCount: entries.length,
+        itemBuilder: (context, index) {
+          final item = entries[index];
+          final caps = (item['capabilities'] as List? ?? const []).join(' • ');
+          return Card(color: const Color(0xFF172033), child: ListTile(
+            leading: CircleAvatar(backgroundColor: const Color(0xFF312E81), child: Icon(item['_source'] == 'Registry' ? Icons.hub : Icons.auto_awesome, color: nexusBlue)),
+            title: Text(item['name']?.toString() ?? 'Unnamed service', style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Padding(padding: const EdgeInsets.only(top: 5), child: Text('${item['provider'] ?? ''} • ${item['category'] ?? ''}\\n${item['description'] ?? ''}\\n${caps}', maxLines: 4, overflow: TextOverflow.ellipsis)),
+            isThreeLine: true, trailing: Chip(label: Text(item['_source'] as String, style: const TextStyle(fontSize: 10))),
+            onTap: () => showModalBottomSheet(context: context, backgroundColor: const Color(0xFF111827), builder: (_) => Padding(padding: const EdgeInsets.all(22), child: Wrap(runSpacing: 10, children: [
+              Text(item['name']?.toString() ?? 'AI service', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              Text(item['description']?.toString() ?? ''), Text('Provider: ${item['provider'] ?? 'Unknown'}'), Text('Category: ${item['category'] ?? 'Uncategorized'}'),
+              Text('Status: ${item['status'] ?? item['verification'] ?? 'listed'}'),
+              if (item['docs_url'] != null) SelectableText('Documentation: ${item['docs_url']}'),
+              const Text('Catalog entries are not live provider connections.', style: TextStyle(color: Colors.orangeAccent)),
+            ]))),
+          ));
+        },
+      )))
+    ]);
   }
 }
 
