@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class NexusApi {
-  // Set with: flutter build apk --dart-define=API_BASE_URL=https://your-service.onrender.com
+  // Set with: flutter build apk --dart-define=API_BASE_URL=https://your-railway-domain.up.railway.app
   static const baseUrl = String.fromEnvironment('API_BASE_URL');
   final http.Client _client;
 
@@ -13,7 +13,7 @@ class NexusApi {
     if (configured.isEmpty) {
       throw StateError(
         'Backend URL is not configured. Build the app with '
-        '--dart-define=API_BASE_URL=https://YOUR-RENDER-SERVICE.onrender.com',
+        '--dart-define=API_BASE_URL=https://YOUR-RAILWAY-DOMAIN.up.railway.app',
       );
     }
     final parsed = Uri.tryParse(configured);
