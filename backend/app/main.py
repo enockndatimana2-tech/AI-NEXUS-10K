@@ -247,8 +247,9 @@ from .discovery_routes import create_discovery_router
 
 app.include_router(create_discovery_router(IntegrationIn, create_integration, require_admin))
 
-from .chat_routes import create_chat_router
-app.include_router(create_chat_router())
-
 from .auth_routes import create_auth_router
-app.include_router(create_auth_router(connect, require_admin))
+auth_router, require_user = create_auth_router(connect, require_admin)
+app.include_router(auth_router)
+
+from .chat_routes import create_chat_router
+app.include_router(create_chat_router(require_user))
