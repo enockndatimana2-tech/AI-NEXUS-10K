@@ -6,99 +6,63 @@ AI NEXUS 10K is a Flutter Android client and FastAPI backend for discovering, ca
 
 ## Repository layout
 
-```text
-.
-├── .github/workflows/
-│   ├── backend-ci.yml
-│   └── mobile-apk.yml
-├── backend/
-│   ├── app/main.py
-│   ├── app/mcp_gateway.py
-│   ├── tests/
-│   ├── Dockerfile
-│   └── requirements.txt
-├── mobile/
-│   ├── lib/main.dart
-│   ├── test/
-│   └── pubspec.yaml
-├── docker-compose.yml
-└── .env.example
-```
+- `.github/workflows/` — backend tests and Android APK build
+- `backend/` — FastAPI API, chat proxy, discovery catalog, registry, MCP gateway and tests
+- `mobile/` — Flutter Android client
+- `render.yaml` — Render web-service blueprint
+- `.env.example` — local environment-variable template
 
 ## Backend capabilities
 
-- FastAPI health endpoint: `GET /health`
-- AI chat proxy: `POST /api/v1/chat` (OpenAI-compatible; API key stays server-side)
-- Integration registry: `GET /api/v1/integrations`
-- Search, category/status filters, and pagination
-- Integration lookup: `GET /api/v1/integrations/{id}`
-- Curated discovery catalog: `GET /api/v1/discovery/candidates`
-- Candidate search by text/category, with verification state and capability metadata
-- Admin-protected candidate import: `POST /api/v1/discovery/import/{candidate_id}`
-- Discovery imports are created as `listed`; no provider is automatically activated or called
-- Admin-token protected create/delete operations
-- Admin audit log: `GET /api/v1/admin/audit`
-- MCP JSON-RPC endpoint: `POST /mcp`
-- MCP tools: `search_integrations` and `get_integration`
-- SQLite persistence for the initial single-node deployment
-- Docker Compose deployment bound to localhost
+- `GET /health` — health check
+- `POST /api/v1/chat` — OpenAI-compatible AI chat proxy; provider key remains server-side
+- `GET /api/v1/integrations` and `GET /api/v1/integrations/{id}` — searchable integration registry
+- `GET /api/v1/discovery/candidates` — curated discovery catalog
+- Admin-token protected registry create/delete, candidate import and audit endpoints
+- `POST /mcp` — read-only MCP JSON-RPC gateway
 
-The MCP gateway exposes registry discovery only. It does not execute arbitrary URLs, run shell commands, or connect to provider accounts. Provider-specific adapters and explicit user authorization must be implemented and tested before live integrations are enabled.
+Discovery catalog entries are not live provider connections. Provider-specific adapters and explicit authorization must be implemented before a provider is described as connected.
 
-## Backend setup on Ubuntu 24.04
+## Deploy the backend on Render
 
-Install Docker Engine and the Docker Compose plugin, then from the repository root:
+1. Create a new Blueprint deployment in Render and select this GitHub repository.
+2. Render reads `render.yaml` and creates the `ai-nexus-10k-api` Docker web service.
+3. Set the `OPENAI_API_KEY` environment variable in the Render service to enable AI chat. Do not put this key in GitHub source code or the Android app.
+4. Wait for deployment to finish, then open `https://YOUR-SERVICE.onrender.com/health`. A healthy service returns JSON with `"status":"ok"`.
+5. Copy the service's HTTPS base URL (without `/health`); this is the Android API URL.
 
-```bash
-cp .env.example .env
-python3 -c 'import secrets; print(secrets.token_urlsafe(48))'
-```
-
-Put the generated value in `.env` as `NEXUS_ADMIN_TOKEN`. Never commit `.env` or place this token in the Android app.
-
-Start the API:
-
-```bash
-docker compose up -d --build
-docker compose ps
-curl http://127.0.0.1:8000/health
-```
-
-The API is intentionally bound to loopback. Configure a TLS reverse proxy and firewall before remote access. Back up the Docker volume `nexus_data`.
-
-Set `OPENAI_API_KEY` in the backend environment to enable AI chat. Optionally set `OPENAI_MODEL` (default `gpt-4o-mini`) and `OPENAI_BASE_URL` (default `https://api.openai.com/v1`). Keep the key only in the server environment; never add it to Flutter or GitHub source files.
-
-Interactive API documentation is available at `http://127.0.0.1:8000/docs` on the VPS.
+The free Render service uses `/tmp/nexus.db`, which is ephemeral. Registry data may be lost when the instance restarts or is redeployed. Use a persistent disk or managed database before relying on stored registry records.
 
 ## Android APK build
 
-The mobile project is under `mobile/`. GitHub Actions runs Flutter analysis and tests, then builds a release APK. Open the repository's Actions tab and download the `AI-NEXUS-10K-release-apk` artifact after a successful run.
+The Android app reads its backend address from the compile-time `API_BASE_URL` value. It no longer assumes an old Railway URL.
 
-The Android client now connects its chat screen to the secure backend chat proxy and loads registry/discovery data. AI chat requires `OPENAI_API_KEY` configured on the backend service. Account authentication, voice recognition, persistent production database storage, and provider-specific account connections remain future work.
+For a local build:
 
-## MCP client example
+```bash
+cd mobile
+flutter pub get
+flutter build apk --release --dart-define=API_BASE_URL=https://YOUR-SERVICE.onrender.com
+```
 
-Configure an MCP client to connect to the deployed HTTPS endpoint ending in `/mcp`. The gateway currently provides:
-- `initialize`
-- `ping`
-- `tools/list`
-- `tools/call` for `search_integrations` and `get_integration`
+For GitHub Actions builds, add a repository variable named `NEXUS_API_BASE_URL` under **Settings → Secrets and variables → Actions → Variables**. Set its value to the Render HTTPS base URL, for example `https://ai-nexus-10k-api.onrender.com` (use the actual URL shown by Render). The workflow injects this value into the APK. If it is not configured, the APK still builds but the app explains that its backend URL is missing.
 
-Use a TLS-protected URL. Do not expose the local admin token to MCP clients.
+After a successful Android workflow, download the `AI-NEXUS-10K-release-apk` artifact from the repository's Actions tab.
+
+## Local backend development
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+export NEXUS_DB_PATH=./nexus.db
+export NEXUS_ADMIN_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+Set `OPENAI_API_KEY` in the backend environment to enable chat. Interactive API docs are available at `/docs`.
 
 ## Security and production readiness
 
-Before enterprise production, complete and independently verify:
-- user identity, OAuth, role-based access, and per-user API keys
-- provider-specific adapters, credential vaulting, consent, and revocation
-- PostgreSQL migrations and tested backup/restore
-- rate limiting, abuse controls, and tenant isolation
-- monitoring, alerting, retention policies, and incident response
-- integration-source ingestion, deduplication, provenance, and verification
-- Android-to-API integration and signed release management
-
-Do not mark a provider as active until its connection and permissions have been tested. Never store provider secrets in public registry records or in the APK.
-
-## Development checks
-
-Backend CI runs pytest on Python 3.12. Mobile CI runs Flutter analysis, tests, and an APK build. A green workflow validates those checks only; it does not certify external provider integrations or a live production deployment.
+Before enterprise production, complete and verify user identity/OAuth, role-based access, per-user API keys, rate limiting, PostgreSQL migrations, backups, monitoring, secret rotation, tenant isolation, and provider-specific adapter tests. Never embed provider credentials or the admin token in the APK.
