@@ -45,14 +45,16 @@ class _TermuxIntegrationSectionState extends State<TermuxIntegrationSection> {
         componentName: 'com.termux.app.RunCommandService',
         arguments: <String, dynamic>{
           'com.termux.RUN_COMMAND_PATH': '/data/data/com.termux/files/usr/bin/sh',
-          'com.termux.RUN_COMMAND_ARGUMENTS': <String>[
-            '-lc',
-            'printf "AI NEXUS 10K Termux bridge\\n"; id; uname -a; pwd',
-          ],
           'com.termux.RUN_COMMAND_WORKDIR': '/data/data/com.termux/files/home',
           'com.termux.RUN_COMMAND_BACKGROUND': false,
           'com.termux.RUN_COMMAND_LABEL': 'AI NEXUS safe device check',
           'com.termux.RUN_COMMAND_DESCRIPTION': 'Read-only local account, system and working-directory information.',
+        },
+        arrayArguments: <String, List<dynamic>>{
+          'com.termux.RUN_COMMAND_ARGUMENTS': <String>[
+            '-lc',
+            'printf "AI NEXUS 10K Termux bridge\\n"; id; uname -a; pwd',
+          ],
         },
       );
       await intent.sendService();
