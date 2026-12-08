@@ -265,97 +265,113 @@ class FeatureCard extends StatelessWidget {
 
 class ChatPage extends StatefulWidget {
   const ChatPage({super.key});
-
   @override
   State<ChatPage> createState() => _ChatPageState();
 }
 
 class _ChatPageState extends State<ChatPage> {
+  final api = NexusApi();
   final controller = TextEditingController();
-  final messages = <String>[
-    'Welcome to AI NEXUS 10K. Your assistant interface is ready.',
+  final messages = <Map<String, String>>[
+    {'role': 'assistant', 'content': 'Welcome to AI NEXUS 10K. Ask me anything.'},
   ];
+  bool sending = false;
+  String? error;
 
-  void sendMessage() {
-    final message = controller.text.trim();
-    if (message.isEmpty) return;
-
-    setState(() {
-      messages.add('You: $message');
-      messages.add(
-        'NEXUS: This is a local demo. Connect the secure AI API to enable real AI responses.',
-      );
-    });
-
+  Future<void> sendMessage() async {
+    final text = controller.text.trim();
+    if (text.isEmpty || sending) return;
     controller.clear();
+    setState(() {
+      messages.add({'role': 'user', 'content': text});
+      sending = true;
+      error = null;
+    });
+    try {
+      final answer = await api.chat(messages);
+      if (!mounted) return;
+      setState(() {
+        messages.add({'role': 'assistant', 'content': answer});
+        sending = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        error = e.toString().replaceFirst('Exception: ', '');
+        sending = false;
+      });
+    }
   }
 
   @override
   void dispose() {
     controller.dispose();
+    api.close();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const Padding(
-          padding: EdgeInsets.all(16),
-          child: Text(
-            'NEXUS AI ASSISTANT',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 19,
+    return Column(children: [
+      const Padding(
+        padding: EdgeInsets.all(16),
+        child: Text('NEXUS AI ASSISTANT', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 19)),
+      ),
+      Expanded(child: ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: messages.length + (sending ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index == messages.length) {
+            return const Padding(padding: EdgeInsets.all(12), child: Row(children: [
+              SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+              SizedBox(width: 12), Text('NEXUS is thinking...', style: TextStyle(color: Colors.white60)),
+            ]));
+          }
+          final item = messages[index];
+          final isUser = item['role'] == 'user';
+          return Align(
+            alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+            child: Container(
+              constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.84),
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(15),
+              decoration: BoxDecoration(
+                color: isUser ? const Color(0xFF164E75) : const Color(0xFF172033),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Text(item['content'] ?? ''),
             ),
+          );
+        },
+      )),
+      if (error != null) Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        child: Text(error!, style: const TextStyle(color: Colors.orangeAccent)),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+        child: Row(children: [
+          Expanded(child: TextField(
+            controller: controller,
+            minLines: 1,
+            maxLines: 4,
+            enabled: !sending,
+            decoration: InputDecoration(
+              hintText: 'Ask NEXUS anything...',
+              filled: true,
+              fillColor: const Color(0xFF172033),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
+            ),
+            onSubmitted: (_) => sendMessage(),
+          )),
+          const SizedBox(width: 8),
+          IconButton.filled(
+            onPressed: sending ? null : sendMessage,
+            icon: const Icon(Icons.send),
           ),
-        ),
-        Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: messages.length,
-            itemBuilder: (context, index) {
-              return Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(15),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF172033),
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: Text(messages[index]),
-              );
-            },
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: controller,
-                  decoration: InputDecoration(
-                    hintText: 'Ask NEXUS anything...',
-                    filled: true,
-                    fillColor: const Color(0xFF172033),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(25),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                  onSubmitted: (_) => sendMessage(),
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton.filled(
-                onPressed: sendMessage,
-                icon: const Icon(Icons.send),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
+        ]),
+      ),
+    ]);
   }
 }
 
