@@ -41,11 +41,11 @@ class NexusHome extends StatefulWidget {
 class _NexusHomeState extends State<NexusHome> {
   int selectedIndex = 0;
 
-  final pages = const [
-    DashboardPage(),
-    ChatPage(),
-    ToolsPage(),
-    ProfilePage(),
+  late final pages = [
+    DashboardPage(onNavigate: (index) => setState(() => selectedIndex = index)),
+    const ChatPage(),
+    const ToolsPage(),
+    const ProfilePage(),
   ];
 
   @override
@@ -104,117 +104,258 @@ class _NexusHomeState extends State<NexusHome> {
   }
 }
 
-class DashboardPage extends StatelessWidget {
-  const DashboardPage({super.key});
+class DashboardPage extends StatefulWidget {
+  final ValueChanged<int> onNavigate;
+  const DashboardPage({super.key, required this.onNavigate});
+
+  @override
+  State<DashboardPage> createState() => _DashboardPageState();
+}
+
+class _DashboardPageState extends State<DashboardPage> {
+  final api = NexusApi();
+  bool loading = true;
+  bool backendOnline = false;
+  String? error;
+  int integrationCount = 0;
+  int discoveryCount = 0;
+  DateTime? lastChecked;
+
+  @override
+  void initState() {
+    super.initState();
+    refreshDashboard();
+  }
+
+  @override
+  void dispose() {
+    api.close();
+    super.dispose();
+  }
+
+  Future<void> refreshDashboard() async {
+    setState(() { loading = true; error = null; });
+    try {
+      final health = await api.health();
+      var registered = <Map<String, dynamic>>[];
+      var discovered = <Map<String, dynamic>>[];
+      if (health) {
+        final results = await Future.wait([
+          api.integrations(),
+          api.candidates(),
+        ]);
+        registered = results[0];
+        discovered = results[1];
+      }
+      if (!mounted) return;
+      setState(() {
+        backendOnline = health;
+        integrationCount = registered.length;
+        discoveryCount = discovered.length;
+        lastChecked = DateTime.now();
+        loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        backendOnline = false;
+        error = e.toString().replaceFirst('Exception: ', '');
+        lastChecked = DateTime.now();
+        loading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return RefreshIndicator(
+      onRefresh: refreshDashboard,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
           Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
               gradient: const LinearGradient(
-                colors: [Color(0xFF312E81), Color(0xFF075985)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF312E81), Color(0xFF075985), Color(0xFF0F172A)],
               ),
+              border: Border.all(color: nexusBlue.withValues(alpha: 0.35)),
             ),
-            child: const Column(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.auto_awesome, size: 42),
-                SizedBox(height: 18),
-                Text(
-                  'WELCOME TO NEXUS',
-                  style: TextStyle(
-                    fontSize: 23,
-                    fontWeight: FontWeight.bold,
+                Row(children: [
+                  const Icon(Icons.auto_awesome, size: 30, color: nexusBlue),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: backendOnline ? Colors.green.withValues(alpha: .18) : Colors.orange.withValues(alpha: .18),
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.circle, size: 8, color: backendOnline ? Colors.greenAccent : Colors.orangeAccent),
+                      const SizedBox(width: 7),
+                      Text(loading ? 'CHECKING' : backendOnline ? 'SYSTEM ONLINE' : 'BACKEND OFFLINE',
+                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: .7)),
+                    ]),
                   ),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'Your intelligent digital assistant.',
-                  style: TextStyle(fontSize: 15),
-                ),
-                SizedBox(height: 16),
-                Text(
-                  'THINK • CREATE • INNOVATE',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    letterSpacing: 1.2,
+                ]),
+                const SizedBox(height: 20),
+                const Text('COMMAND CENTER', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w0 + FontWeight.bold, letterSpacing: 1.1)),
+                const SizedBox(height: 7),
+                const Text('Your AI workspace, integrations and platform health in one place.',
+                  style: TextStyle(color: Colors.white70, height: 1.4)),
+                const SizedBox(height: 18),
+                Row(children: [
+                  FilledButton.icon(
+                    onPressed: () => widget.onNavigate(1),
+                    icon: const Icon(Icons.chat_bubble_outline),
+                    label: const Text('Open AI Chat'),
+                    style: FilledButton.styleFrom(backgroundColor: nexusBlue, foregroundColor: const Color(0xFF07111F)),
                   ),
-                ),
+                  const SizedBox(width: 10),
+                  IconButton(
+                    tooltip: 'Refresh system status',
+                    onPressed: loading ? null : refreshDashboard,
+                    icon: const Icon(Icons.refresh, color: Colors.white),
+                  ),
+                ]),
               ],
             ),
           ),
-          const SizedBox(height: 28),
-          const Text(
-            'Your AI Workspace',
-            style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 16),
-          const Wrap(
-            spacing: 12,
-            runSpacing: 12,
+          const SizedBox(height: 22),
+          Row(children: [
+            const Expanded(child: Text('SYSTEM OVERVIEW', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1.2, color: Colors.white70))),
+            if (lastChecked != null)
+              Text('Checked ${TimeOfDay.fromDateTime(lastChecked!).format(context)}',
+                style: const TextStyle(fontSize: 11, color: Colors.white38)),
+          ]),
+          const SizedBox(height: 12),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 1.65,
             children: [
-              FeatureCard(
-                icon: Icons.chat,
-                title: 'AI Chat',
-                subtitle: 'Talk with AI',
-              ),
-              FeatureCard(
-                icon: Icons.mic,
-                title: 'Voice AI',
-                subtitle: 'Voice assistant',
-              ),
-              FeatureCard(
-                icon: Icons.build,
-                title: 'Smart Tools',
-                subtitle: 'Explore tools',
-              ),
-              FeatureCard(
-                icon: Icons.security,
-                title: 'Security',
-                subtitle: 'Account services',
-              ),
+              _DashboardMetric(icon: Icons.cloud_done, label: 'Backend API',
+                value: loading ? 'Checking' : backendOnline ? 'Online' : 'Offline',
+                detail: 'Health endpoint', accent: backendOnline ? Colors.greenAccent : Colors.orangeAccent),
+              _DashboardMetric(icon: Icons.hub, label: 'AI Registry',
+                value: loading ? '—' : '$integrationCount'.replaceFirst('$', ''),
+                detail: 'Registered services', accent: nexusBlue),
+              _DashboardMetric(icon: Icons.travel_explore, label: 'Discovery',
+                value: loading ? '—' : '$discoveryCount'.replaceFirst('$', ''),
+                detail: 'Catalog candidates', accent: nexusPurple),
+              const _DashboardMetric(icon: Icons.speed, label: 'AI Requests',
+                value: '—', detail: 'Usage tracking not yet enabled', accent: Colors.amberAccent),
             ],
           ),
-          const SizedBox(height: 28),
+          if (error != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: const Color(0xFF3B241B), borderRadius: BorderRadius.circular(14)),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Icon(Icons.warning_amber, color: Colors.orangeAccent),
+                const SizedBox(width: 10),
+                Expanded(child: Text(error!, style: const TextStyle(color: Colors.white70, fontSize: 12))),
+              ]),
+            ),
+          ],
+          const SizedBox(height: 24),
+          const Text('QUICK ACCESS', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1.2, color: Colors.white70)),
+          const SizedBox(height: 12),
+          _DashboardAction(icon: Icons.forum_outlined, title: 'AI Assistant',
+            subtitle: 'Start a conversation', onTap: () => widget.onNavigate(1)),
+          _DashboardAction(icon: Icons.extension_outlined, title: 'Integrations Hub',
+            subtitle: 'Explore registered AI services and discovery', onTap: () => widget.onNavigate(2)),
+          _DashboardAction(icon: Icons.person_outline, title: 'Account & Platform',
+            subtitle: 'View your account area', onTap: () => widget.onNavigate(3)),
+          const SizedBox(height: 22),
           Container(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: const Color(0xFF111827),
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: Colors.white12),
+              border: Border.all(color: Colors.white10),
             ),
-            child: const Row(
-              children: [
-                Icon(Icons.bolt, color: nexusBlue, size: 32),
-                SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'NEXUS ENGINE',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      SizedBox(height: 5),
-                      Text(
-                        'Interface ready. AI connection pending.',
-                        style: TextStyle(color: Colors.white60),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+            child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.insights, color: nexusBlue, size: 26),
+              SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('LIVE OPERATIONS', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: .6)),
+                SizedBox(height: 5),
+                Text('Dashboard figures are read from the backend registry. Request analytics and historical charts will appear when event tracking is added to the server.',
+                  style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.45)),
+              ])),
+            ]),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _DashboardMetric extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final String detail;
+  final Color accent;
+
+  const _DashboardMetric({required this.icon, required this.label, required this.value,
+    required this.detail, required this.accent});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF111827),
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: Colors.white10),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        Row(children: [
+          Icon(icon, color: accent, size: 19),
+          const Spacer(),
+          Container(width: 6, height: 6, decoration: BoxDecoration(color: accent, shape: BoxShape.circle)),
+        ]),
+        Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
+          Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white38, fontSize: 9)),
+        ]),
+      ]),
+    );
+  }
+}
+
+class _DashboardAction extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _DashboardAction({required this.icon, required this.title, required this.subtitle, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: const Color(0xFF111827),
+      margin: const EdgeInsets.only(bottom: 9),
+      child: ListTile(
+        onTap: onTap,
+        leading: CircleAvatar(backgroundColor: const Color(0xFF1E3A5F), child: Icon(icon, color: nexusBlue)),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+        subtitle: Text(subtitle, style: const TextStyle(color: Colors.white54, fontSize: 11)),
+        trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.white38),
       ),
     );
   }
