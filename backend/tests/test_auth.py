@@ -44,3 +44,9 @@ def test_authenticated_usage_events_and_admin_analytics():
     assert allowed.status_code == 200
     assert allowed.json()["users"] >= 1
     assert allowed.json()["events"] >= 1
+
+
+def test_ai_chat_requires_a_signed_in_user():
+    with TestClient(app) as client:
+        response = client.post("/api/v1/chat", json={"messages": [{"role": "user", "content": "Hello"}]})
+    assert response.status_code == 401
