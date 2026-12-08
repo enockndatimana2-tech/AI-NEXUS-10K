@@ -91,6 +91,38 @@ class _SecurityLabPageState extends State<SecurityLabPage> {
           'Keep a timeline, record evidence handling, preserve original files, contain affected systems and document recovery decisions.',
           'Prepare an incident timeline.\nRecord timestamps, source and actions taken.'),
         const SizedBox(height: 20),
+        const _Heading('CYBERSECURITY TOOLKIT'),
+        const Text('A curated directory of established tools. Install them separately from their official sources and use them only in systems and labs you are authorized to assess.',
+          style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.4)),
+        const SizedBox(height: 9),
+        const _ToolTile(Icons.travel_explore, 'Nmap', 'Network inventory and service discovery',
+          'Map devices and services in your own lab or an explicitly authorized network. Start with a small isolated test network and document the approved scope.',
+          'https://nmap.org/book/man.html', 'Network discovery'),
+        const _ToolTile(Icons.wifi_tethering, 'Wireshark', 'Network protocol analyzer',
+          'Capture and inspect traffic from your own device or lab to understand DNS, TCP, TLS and troubleshooting. Captures may contain private data; protect them.',
+          'https://www.wireshark.org/docs/', 'Traffic analysis'),
+        const _ToolTile(Icons.web, 'OWASP ZAP', 'Web application security testing proxy',
+          'Learn passive analysis and test intentionally vulnerable training applications or your own development app. Do not scan public websites without permission.',
+          'https://www.zaproxy.org/getting-started/', 'Web security'),
+        const _ToolTile(Icons.http, 'Burp Suite Community', 'Web request inspection and manual testing',
+          'Inspect requests and responses while learning how web applications work. Use a local demo app or an authorized test environment.',
+          'https://portswigger.net/burp/documentation', 'Web security'),
+        const _ToolTile(Icons.health_and_safety, 'Lynis', 'Linux security auditing',
+          'Review configuration and hardening recommendations on Linux systems you own or administer. Review suggested changes before applying them.',
+          'https://cisofy.com/documentation/lynis/', 'System hardening'),
+        const _ToolTile(Icons.code, 'Ghidra', 'Software reverse engineering framework',
+          'Study program structure and analyze software samples you are permitted to inspect. Use offline training samples and respect software licenses.',
+          'https://ghidra-sre.org/', 'Reverse engineering'),
+        const _ToolTile(Icons.science, 'Metasploit Framework', 'Penetration-testing framework',
+          'Understand vulnerability validation in deliberately vulnerable virtual machines and isolated training labs. Never target systems without explicit authorization.',
+          'https://docs.metasploit.com/', 'Authorized lab testing'),
+        const _ToolTile(Icons.password, 'John the Ripper', 'Offline password-audit utility',
+          'Learn password policy auditing using sample hashes created for training or hashes you are explicitly authorized to audit. Never attempt access to other people’s accounts.',
+          'https://www.openwall.com/john/doc/', 'Password auditing'),
+        const _ToolTile(Icons.phone_android, 'Kali NetHunter Rootless', 'Kali Linux environment for supported Android devices',
+          'Provides a Kali userland on supported Android devices without rooting. It is installed separately and does not turn this app into Kali Linux.',
+          'https://www.kali.org/docs/nethunter/nethunter-rootless/', 'Android environment'),
+        const SizedBox(height: 20),
         const _Heading('GUIDED PRACTICE LABS'),
         const Text('Complete exercises in your own environment. Progress remains on this screen while it is open.',
           style: TextStyle(color: Colors.white60, fontSize: 12)),
@@ -171,6 +203,36 @@ class _SecurityLabPageState extends State<SecurityLabPage> {
         Text(label, style: const TextStyle(fontSize: 9, color: Colors.white54)),
       ])),
     ]),
+  );
+}
+
+class _ToolTile extends StatelessWidget {
+  final IconData icon;
+  final String name, purpose, description, docs, category;
+  const _ToolTile(this.icon, this.name, this.purpose, this.description, this.docs, this.category);
+
+  @override
+  Widget build(BuildContext context) => Card(
+    color: _panel,
+    margin: const EdgeInsets.only(bottom: 8),
+    child: ExpansionTile(
+      leading: CircleAvatar(
+        backgroundColor: const Color(0xFF1E3A5F),
+        child: Icon(icon, color: _blue),
+      ),
+      title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+      subtitle: Text('$category · $purpose',
+        style: const TextStyle(color: Colors.white60, fontSize: 11)),
+      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      children: [
+        Align(alignment: Alignment.centerLeft,
+          child: Text(description, style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.5))),
+        const SizedBox(height: 8),
+        Align(alignment: Alignment.centerLeft,
+          child: SelectableText('Official documentation: $docs',
+            style: const TextStyle(color: _blue, fontSize: 11))),
+      ],
+    ),
   );
 }
 
