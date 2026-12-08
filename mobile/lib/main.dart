@@ -545,8 +545,8 @@ class _ChatPageState extends State<ChatPage> {
 
   @override
   void dispose() {
-    speech.stop();
-    tts.stop();
+    speech.stop().then<void>((_) {}, onError: (_) {});
+    tts.stop().then<void>((_) {}, onError: (_) {});
     controller.dispose();
     api.close();
     super.dispose();
