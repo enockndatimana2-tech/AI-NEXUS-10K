@@ -137,6 +137,20 @@ def health():
     return {"status": "ok", "service": "ai-nexus-api", "version": app.version}
 
 
+@app.get("/health/ready")
+def readiness():
+    """Check that the API can reach its configured SQLite database."""
+    try:
+        with connect() as db:
+            db.execute("SELECT 1").fetchone()
+    except sqlite3.Error:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database is unavailable.",
+        )
+    return {"status": "ready", "service": "ai-nexus-api", "database": "reachable"}
+
+
 @app.get("/api/v1/integrations", response_model=list[IntegrationOut])
 def list_integrations(
     q: str | None = Query(default=None, max_length=120),
