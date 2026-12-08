@@ -124,6 +124,14 @@ def create_auth_router(connect, require_admin):
             db.commit()
         return {"accepted": True}
 
+    @router.get("/auth/usage")
+    def my_usage(user=Depends(current_user)):
+        with connect() as db:
+            total = db.execute("SELECT COUNT(*) AS n FROM usage_events WHERE user_id=?", (user["id"],)).fetchone()["n"]
+            recent = db.execute("SELECT event_type,COUNT(*) AS count FROM usage_events WHERE user_id=? AND created_at>=? GROUP BY event_type ORDER BY count DESC",
+                                (user["id"], (datetime.now(timezone.utc) - timedelta(days=7)).isoformat())).fetchall()
+        return {"total_events": total, "last_7_days": [dict(row) for row in recent]}
+
     @router.get("/admin/analytics", dependencies=[Depends(require_admin)])
     def analytics():
         since = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
