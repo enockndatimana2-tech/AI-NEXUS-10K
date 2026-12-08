@@ -79,3 +79,8 @@ This bridge exposes Termux diagnostics only. Kali Linux / NetHunter tools requir
 ## Security and production readiness
 
 Before enterprise production, complete and verify user identity/OAuth, role-based access, per-user API keys, rate limiting, PostgreSQL migrations, backups, monitoring, secret rotation, tenant isolation, and provider-specific adapter tests. Never embed provider credentials or the admin token in the APK.
+
+
+## Legal notices
+
+The Android app includes in-app Copyright, Privacy Policy, and Disclaimer pages under **Profile → Copyright · Privacy · Disclaimer**. The corresponding source documents are in `docs/COPYRIGHT.md`, `docs/PRIVACY_POLICY.md`, and `docs/DISCLAIMER.md`. These notices describe the current implementation and should receive jurisdiction-specific legal review and a monitored publisher contact before public release.
