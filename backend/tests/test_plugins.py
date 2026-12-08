@@ -19,7 +19,7 @@ def test_plugin_catalog_install_settings_and_uninstall():
         assert body["catalog_count"] >= 15
         assert any(item["id"] == "nexus_chat" for item in body["items"])
 
-        created = client.post("/api/v1/plugins/catalog", headers={"X-Admin-Token": "ci-test-admin-token"}, json={
+        created = client.post("/api/v1/plugins/catalog", headers={"X-Admin-Token": "test-admin-token"}, json={
             "id": "custom_demo_plugin",
             "name": "Custom Demo Plugin",
             "category": "Testing",
