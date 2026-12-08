@@ -138,6 +138,9 @@ class _NexusHomeState extends State<NexusHome> {
           ? NavigationBar(
               backgroundColor: const Color(0xFF111827),
               selectedIndex: selectedIndex,
+              labelBehavior: MediaQuery.sizeOf(context).width < 400
+                  ? NavigationDestinationLabelBehavior.onlyShowSelected
+                  : NavigationDestinationLabelBehavior.alwaysShow,
               onDestinationSelected: (index) =>
                   setState(() => selectedIndex = index),
               destinations: const [
