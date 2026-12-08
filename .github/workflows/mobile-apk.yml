@@ -2,7 +2,7 @@ name: AI NEXUS 10K Android Build
 
 on:
   push:
-    branches: [main, feature/discovery-registry-v1]
+    branches: [main, feature/discovery-registry-v1, feature/connect-render-backend]
     paths:
       - "mobile/**"
       - ".github/workflows/mobile-apk.yml"
@@ -43,7 +43,7 @@ jobs:
       - name: Test
         run: flutter test --no-pub
       - name: Build release APK
-        run: flutter build apk --release
+        run: flutter build apk --release --dart-define=API_BASE_URL="${{ vars.NEXUS_API_BASE_URL }}"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
