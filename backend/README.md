@@ -1,6 +1,6 @@
-# AI NEXUS API — Discovery & Registry v0.1
+# AI NEXUS API — Discovery, Registry & MCP Gateway v0.2
 
-This is the first backend foundation. It provides a searchable integration registry and protected write operations. It does not claim to discover or connect 10,000 live services yet.
+AI NEXUS provides a searchable integration catalog, protected registry writes, a metadata-only audit trail, and a read-only Model Context Protocol (MCP) gateway. The 10K target is a catalog capacity goal; records must be sourced and verified before being described as live integrations.
 
 ## Run locally
 
@@ -21,7 +21,7 @@ Open `/docs` for interactive API documentation and `/health` for the health chec
 - `GET /api/v1/integrations` — list, search with `q`, filter by `category` and `status`, paginate with `limit` and `offset`.
 - `GET /api/v1/integrations/{id}` — retrieve one record.
 - `POST /api/v1/integrations` — create a record; requires `X-Admin-Token`.
-- `DELETE /api/v1/integrations/{id}` — delete a record; requires `X-Admin-Token`.
+- `DELETE /api/v1/integrations/{id}` — delete a record; requires `X-Admin-Token`.\n- `GET /api/v1/admin/audit` — recent registry changes; requires `X-Admin-Token`.\n- `POST /mcp` — MCP JSON-RPC endpoint with `initialize`, `ping`, `tools/list`, and read-only `tools/call`. Exposes `search_integrations` and `get_integration`.
 
 Registry writes fail closed when `NEXUS_ADMIN_TOKEN` is missing. Keep that token on trusted server-side clients only; never embed it in the Android APK.
 
