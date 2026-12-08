@@ -63,6 +63,19 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 
 Set `OPENAI_API_KEY` in the backend environment to enable chat. `OPENAI_MODEL` selects the provider model and `OPENAI_BASE_URL` selects an OpenAI-compatible endpoint; both are configured on the server, never in the APK. The mobile chat offers six guided modes: General, Research, Coding, Writing, Tutor and Kali & Cybersecurity. Cybersecurity mode provides defensive guidance, authorized assessment planning, Kali tool explanations, Linux/network fundamentals, hardening and incident-response help. It does not execute commands on the phone or connect to a Kali machine; a separately authorized and audited device integration is required for that. Research mode does not imply live web browsing; connect a browsing/search adapter before advertising live research. Interactive API docs are available at `/docs`.
 
+## Local Termux diagnostics bridge
+
+The Android app includes a local diagnostics screen that can connect to a Python bridge running in Termux on the same Android phone. It is not a remote shell and is not exposed through Railway.
+
+1. In Termux, install the optional diagnostic commands with `pkg install procps iproute2 -y`.
+2. Create a private token once:
+   `python -c "import secrets,pathlib; p=pathlib.Path.home()/'.nexus_bridge_token'; p.write_text(secrets.token_urlsafe(32)); p.chmod(0o600); print('Token created')"`
+3. Create and start the local bridge script described in the repository's Termux setup guide. Keep Termux running.
+4. View the token locally in Termux with `cat ~/.nexus_bridge_token`, then paste it directly into the app. Never send it in chat or commit it to GitHub.
+5. The app connects to `http://localhost:8765` and enables only the bridge's fixed read-only diagnostics allowlist.
+
+This bridge exposes Termux diagnostics only. Kali Linux / NetHunter tools require a separate NetHunter installation and are not installed or provisioned by this app. Stopping Termux stops the bridge. The first implementation does not allow arbitrary shell commands.
+
 ## Security and production readiness
 
 Before enterprise production, complete and verify user identity/OAuth, role-based access, per-user API keys, rate limiting, PostgreSQL migrations, backups, monitoring, secret rotation, tenant isolation, and provider-specific adapter tests. Never embed provider credentials or the admin token in the APK.
