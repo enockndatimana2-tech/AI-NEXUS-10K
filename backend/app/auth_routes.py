@@ -141,4 +141,4 @@ def create_auth_router(connect, require_admin):
             recent = db.execute("SELECT event_type,COUNT(*) AS count FROM usage_events WHERE created_at>=? GROUP BY event_type ORDER BY count DESC", (since,)).fetchall()
         return {"users": users, "events": events, "last_7_days": [dict(row) for row in recent]}
 
-    return router
+    return router, current_user
