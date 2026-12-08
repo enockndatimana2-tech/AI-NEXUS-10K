@@ -10,6 +10,7 @@ This policy explains what the current AI NEXUS 10K app and backend are designed 
 - **Basic usage events:** account registration and login, dashboard opens, chat sends, integration searches, and discovery views. These events are associated with the signed-in account and used for the account activity summary and platform analytics. The event records do not contain the text of the chat message.
 - **AI chat content:** when you send a message, the app sends the conversation messages needed for that request to the AI provider configured by the service operator. The current chat route does not write the message text to the app's account database. The provider processes the request under its own terms and privacy practices.
 - **Local terminal bridge:** if you choose to use the Termux bridge, the app sends the selected, allowlisted diagnostic command and authentication token to the bridge on the same Android device through localhost. The bridge returns command output to the app. The bridge is intended to listen only on 127.0.0.1 and is not intended to expose a shell over the public internet.
+- **Optional device unlock:** if you enable biometric unlock, Android's system authentication prompt verifies a biometric or device credential locally. AI NEXUS receives only the success/failure result; biometric templates and face images are not accessed or uploaded by this feature. The setting is stored in Android secure storage on the device.
 - **Optional voice features:** if you use speech input, the app requests microphone access and uses Android speech-recognition services. Spoken replies use the device's text-to-speech service. Processing may depend on your Android device and selected speech service.
 
 ## 2. How information is used
@@ -25,7 +26,7 @@ We use this information to create and authenticate accounts, provide AI chat, di
 
 ## 4. Storage and security
 
-Passwords are stored as salted password hashes, not plaintext. Authentication uses signed bearer sessions with a seven-day expiry. The mobile app uses secure device storage for its session and local bridge credentials where supported. The backend database is stored by the hosting environment and may use its persistent storage.
+Passwords are stored as salted password hashes, not plaintext. Authentication uses signed bearer sessions with a seven-day expiry. The mobile app uses secure device storage for its session, local bridge credentials, and the optional biometric-unlock preference where supported. Android performs biometric/device-credential verification locally; the app does not store biometric templates. The backend database is stored by the hosting environment and may use its persistent storage.
 
 No internet-connected service or device is guaranteed to be completely secure. Do not submit passwords, API keys, financial details, private records, or other sensitive information in AI chat or terminal commands.
 
@@ -37,7 +38,7 @@ Chat content is forwarded to the configured AI provider. The current backend cha
 
 ## 6. Your choices
 
-You can choose not to create an account, not to use voice features, and not to connect the local Termux bridge. You can stop using the app and sign out. Android settings can be used to revoke microphone permission. Do not connect the bridge unless you understand and trust the commands it permits.
+You can choose not to create an account, not to enable biometric unlock, not to use voice features, and not to connect the local Termux bridge. You can disable biometric unlock in Profile → Biometric unlock & security. You can stop using the app and sign out. Android settings can be used to revoke microphone permission. Do not connect the bridge unless you understand and trust the commands it permits.
 
 ## 7. Children
 
