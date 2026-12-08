@@ -8,6 +8,7 @@ import 'plugin_hub_page.dart';
 import 'terminal_bridge_page.dart';
 import 'legal_page.dart';
 import 'language_support.dart';
+import 'biometric_settings_page.dart';
 
 void main() {
   runApp(const AINexusApp());
@@ -779,6 +780,14 @@ class ProfilePage extends StatelessWidget {
           const Chip(avatar: Icon(Icons.verified_user, color: nexusBlue), label: Text(NexusLanguage.text(context, 'signed_in'))),
           const SizedBox(height: 18),
           const NexusLanguagePicker(),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const BiometricSettingsPage()),
+            ),
+            icon: const Icon(Icons.fingerprint),
+            label: const Text('Biometric unlock & security'),
+          ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: () => Navigator.of(context).push(
