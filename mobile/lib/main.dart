@@ -6,6 +6,7 @@ import 'nexus_api.dart';
 import 'auth_page.dart';
 import 'plugin_hub_page.dart';
 import 'terminal_bridge_page.dart';
+import 'legal_page.dart';
 
 void main() {
   runApp(const AINexusApp());
@@ -770,8 +771,16 @@ class ProfilePage extends StatelessWidget {
           const SizedBox(height: 8),
           SelectableText(email, style: const TextStyle(color: Colors.white70)),
           const SizedBox(height: 24),
-          const Chip(avatar: Icon(Icons.verified_user, color: nexusBlue), label: Text('Verified session')),
+          const Chip(avatar: Icon(Icons.verified_user, color: nexusBlue), label: Text('Signed-in session')),
           const SizedBox(height: 18),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const LegalHubPage()),
+            ),
+            icon: const Icon(Icons.policy_outlined),
+            label: const Text('Copyright · Privacy · Disclaimer'),
+          ),
+          const SizedBox(height: 12),
           OutlinedButton.icon(onPressed: onLogout, icon: const Icon(Icons.logout), label: const Text('Sign out')),
         ]),
       ),
