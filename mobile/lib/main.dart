@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 import 'nexus_api.dart';
 import 'auth_page.dart';
 import 'plugin_hub_page.dart';
@@ -506,7 +507,36 @@ class _ChatPageState extends State<ChatPage> {
                 color: isUser ? const Color(0xFF164E75) : const Color(0xFF172033),
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: Text(item['content'] ?? ''),
+              child: isUser
+                  ? Text(item['content'] ?? '')
+                  : MarkdownBody(
+                      data: (item['content'] ?? '').replaceAll(
+                        RegExp(r'<br\\s*/?>', caseSensitive: false),
+                        ' • ',
+                      ),
+                      selectable: true,
+                      styleSheet: MarkdownStyleSheet.fromTheme(
+                        Theme.of(context),
+                      ).copyWith(
+                        p: const TextStyle(color: Colors.white70, height: 1.45),
+                        h1: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
+                        h2: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold),
+                        h3: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                        strong: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                        code: const TextStyle(
+                          color: nexusBlue,
+                          fontFamily: 'monospace',
+                          backgroundColor: Color(0xFF0B1220),
+                        ),
+                        codeblockDecoration: BoxDecoration(
+                          color: const Color(0xFF0B1220),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        tableBorder: TableBorder.all(color: Colors.white24),
+                        tableHead: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                        tableBody: const TextStyle(color: Colors.white70),
+                      ),
+                    ),
             ),
           );
         },
