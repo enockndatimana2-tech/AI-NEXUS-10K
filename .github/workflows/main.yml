@@ -1,5 +1,4 @@
-
-name: AI NEXUS 10K - Android Release
+name: AI NEXUS 10K - Android Builder v2.2
 
 on:
   push:
@@ -25,7 +24,7 @@ concurrency:
 
 jobs:
   android-build:
-    name: Build AI NEXUS Android APK
+    name: Build Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -39,21 +38,22 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Flutter SDK
+      - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
-      - name: Create Flutter Project If Missing
+      - name: Initialize Flutter Project
         run: |
           if [ ! -f mobile/pubspec.yaml ]; then
+            mkdir -p mobile
             flutter create \
               --org com.ainexus \
               --project-name ai_nexus_10k \
               mobile
           else
-            echo "Flutter project already exists."
+            echo "Existing Flutter project detected."
           fi
 
       - name: Verify Android Project
@@ -67,7 +67,7 @@ jobs:
         working-directory: mobile
         run: flutter pub get
 
-      - name: Format Dart Code
+      - name: Check Dart Formatting
         working-directory: mobile
         run: dart format --output=none --set-exit-if-changed lib test
 
@@ -90,6 +90,7 @@ jobs:
           APK="mobile/build/app/outputs/flutter-apk/app-release.apk"
           test -s "$APK"
           sha256sum "$APK" > mobile/SHA256SUMS.txt
+          echo "APK successfully generated."
           ls -lh "$APK"
 
       - name: Upload APK Artifact
@@ -101,3 +102,4 @@ jobs:
             mobile/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
+          
