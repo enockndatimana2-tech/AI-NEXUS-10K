@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'nexus_api.dart';
 import 'auth_page.dart';
 import 'plugin_hub_page.dart';
+import 'security_lab_page.dart';
 
 void main() {
   runApp(const AINexusApp());
@@ -51,6 +52,7 @@ class _NexusHomeState extends State<NexusHome> {
     const ToolsPage(),
     const PluginHubPage(),
     ProfilePage(email: widget.email, onLogout: widget.onLogout),
+    const SecurityLabPage(),
   ];
 
   @override
@@ -107,6 +109,11 @@ class _NexusHomeState extends State<NexusHome> {
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person),
             label: 'Profile',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.security_outlined),
+            selectedIcon: Icon(Icons.security),
+            label: 'Security',
           ),
         ],
       ),
@@ -293,6 +300,8 @@ class _DashboardPageState extends State<DashboardPage> {
             subtitle: 'Install AI capabilities and manage plugin settings', onTap: () => widget.onNavigate(3)),
           _DashboardAction(icon: Icons.person_outline, title: 'Account & Platform',
             subtitle: 'View your account area', onTap: () => widget.onNavigate(4)),
+          _DashboardAction(icon: Icons.security_outlined, title: 'Cybersecurity & Kali Linux',
+            subtitle: 'Learn ethical security testing and defensive skills', onTap: () => widget.onNavigate(5)),
           const SizedBox(height: 22),
           Container(
             padding: const EdgeInsets.all(16),
