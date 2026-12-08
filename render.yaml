@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: ai-nexus-10k-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NEXUS_ADMIN_TOKEN
+        generateValue: true
+      - key: NEXUS_DB_PATH
+        value: /tmp/nexus.db
