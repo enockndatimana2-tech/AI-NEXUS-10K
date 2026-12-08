@@ -490,6 +490,7 @@ class _ChatPageState extends State<ChatPage> {
                 DropdownMenuItem(value: 'coding', child: Text('Coding')),
                 DropdownMenuItem(value: 'writing', child: Text('Writing')),
                 DropdownMenuItem(value: 'tutor', child: Text('Tutor')),
+                DropdownMenuItem(value: 'cybersecurity', child: Text('Kali & CyberSec')),
               ],
               onChanged: sending ? null : (value) {
                 if (value != null) setState(() => selectedMode = value);
