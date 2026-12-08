@@ -34,6 +34,8 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Generate Android platform files
+        run: flutter create --platforms=android --org com.ainexus --project-name ai_nexus_10k .
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze
