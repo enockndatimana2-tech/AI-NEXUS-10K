@@ -70,7 +70,7 @@ The Android app includes a local diagnostics screen that can connect to a Python
 1. In Termux, install the optional diagnostic commands with `pkg install procps iproute2 -y`.
 2. Create a private token once:
    `python -c "import secrets,pathlib; p=pathlib.Path.home()/'.nexus_bridge_token'; p.write_text(secrets.token_urlsafe(32)); p.chmod(0o600); print('Token created')"`
-3. Create and start the local bridge script described in the repository's Termux setup guide. Keep Termux running.
+3. Follow [the Termux bridge setup guide](docs/TERMUX_BRIDGE.md) to create and start the local bridge. Keep Termux running.
 4. View the token locally in Termux with `cat ~/.nexus_bridge_token`, then paste it directly into the app. Never send it in chat or commit it to GitHub.
 5. The app connects to `http://localhost:8765` and enables only the bridge's fixed read-only diagnostics allowlist.
 
