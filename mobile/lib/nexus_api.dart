@@ -3,7 +3,10 @@ import 'package:http/http.dart' as http;
 
 class NexusApi {
   // Set with: flutter build apk --dart-define=API_BASE_URL=https://your-railway-domain.up.railway.app
-  static const baseUrl = String.fromEnvironment('API_BASE_URL');
+  static const baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'https://ai-nexus-10k-production.up.railway.app',
+  );
   static String? authToken;
 
   Map<String, String> get _authHeaders => {
@@ -38,11 +41,35 @@ class NexusApi {
   }
 
   Future<Map<String, dynamic>> _authRequest(String path, String email, String password) async {
-    final response = await _client.post(
-      _uri(path),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'email': email.trim(), 'password': password}),
-    ).timeout(const Duration(seconds: 25));
+    final uri = _uri(path);
+    final headers = {'Content-Type': 'application/json'};
+    final body = jsonEncode({'email': email.trim(), 'password': password});
+    late http.Response response;
+
+    // Mobile DNS lookups can fail briefly while the network switches between
+    // cellular/Wi-Fi. Retry a host-lookup failure once before showing an error.
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        response = await _client.post(uri, headers: headers, body: body)
+            .timeout(const Duration(seconds: 25));
+        break;
+      } catch (e) {
+        final message = e.toString().toLowerCase();
+        final dnsFailure = message.contains('failed host lookup') ||
+            message.contains('no address associated with hostname') ||
+            message.contains('socketexception');
+        if (!dnsFailure || attempt == 1) {
+          if (dnsFailure) {
+            throw Exception(
+              'Cannot find the AI NEXUS server. Check your internet connection '
+              'and try again.',
+            );
+          }
+          rethrow;
+        }
+        await Future.delayed(const Duration(milliseconds: 800));
+      }
+    }
     final data = jsonDecode(response.body);
     if (response.statusCode < 200 || response.statusCode >= 300 || data is! Map) {
       final detail = data is Map ? data['detail'] : null;
