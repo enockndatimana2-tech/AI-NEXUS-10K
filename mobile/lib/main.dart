@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'nexus_api.dart';
 
 void main() {
   runApp(const AINexusApp());
