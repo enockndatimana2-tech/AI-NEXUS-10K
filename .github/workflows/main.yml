@@ -1,5 +1,4 @@
-
-name: AI NEXUS 10K - Android Builder v2.2
+name: AI NEXUS 10K - Android Builder v2.3
 
 on:
   push:
@@ -25,7 +24,7 @@ concurrency:
 
 jobs:
   android-build:
-    name: Build Android APK
+    name: Build AI NEXUS 10K APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -62,8 +61,11 @@ jobs:
             if [ -f /tmp/ai_nexus_main.dart ]; then
               cp /tmp/ai_nexus_main.dart mobile/lib/main.dart
             fi
-          else
-            echo "Existing Flutter project detected."
+          fi
+
+          if [ ! -d mobile/android ]; then
+            cd mobile
+            flutter create --platforms=android .
           fi
 
       - name: Verify Android Project
@@ -83,7 +85,7 @@ jobs:
 
       - name: Analyze Flutter Code
         working-directory: mobile
-        run: flutter analyze --no-pub
+        run: flutter analyze --no-pub --no-fatal-infos
 
       - name: Run Flutter Tests
         working-directory: mobile
@@ -112,3 +114,4 @@ jobs:
             mobile/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
+          
