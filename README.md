@@ -84,3 +84,8 @@ Before enterprise production, complete and verify user identity/OAuth, role-base
 ## Legal notices
 
 The Android app includes in-app Copyright, Privacy Policy, and Disclaimer pages under **Profile → Copyright · Privacy · Disclaimer**. The corresponding source documents are in `docs/COPYRIGHT.md`, `docs/PRIVACY_POLICY.md`, and `docs/DISCLAIMER.md`. These notices describe the current implementation and should receive jurisdiction-specific legal review and a monitored publisher contact before public release.
+
+
+## Multilingual interface
+
+The Android client includes a language selector in **Profile → App language** with English, Kinyarwanda, French and Kiswahili. The current translation coverage includes the primary navigation and account/legal controls; other screens and legal documents may still display English while translations are expanded. Language selection currently applies during the running app session.
