@@ -101,7 +101,8 @@ class _BiometricSettingsPageState extends State<BiometricSettingsPage> {
 
 class BiometricLockPage extends StatefulWidget {
   final Future<bool> Function() onUnlock;
-  const BiometricLockPage({super.key, required this.onUnlock});
+  final VoidCallback onSignOut;
+  const BiometricLockPage({super.key, required this.onUnlock, required this.onSignOut});
 
   @override
   State<BiometricLockPage> createState() => _BiometricLockPageState();
@@ -150,6 +151,11 @@ class _BiometricLockPageState extends State<BiometricLockPage> {
                   onPressed: _busy ? null : _unlock,
                   icon: const Icon(Icons.fingerprint),
                   label: Text(_busy ? 'Checking…' : 'Unlock'),
+                ),
+                const SizedBox(height: 10),
+                TextButton(
+                  onPressed: _busy ? null : widget.onSignOut,
+                  child: const Text('Sign out and use password'),
                 ),
               ],
             ),
