@@ -130,11 +130,14 @@ class NexusApi {
     return (data['items'] as List).cast<Map<String, dynamic>>();
   }
 
-  Future<String> chat(List<Map<String, String>> messages) async {
+  Future<String> chat(
+    List<Map<String, String>> messages, {
+    String mode = 'general',
+  }) async {
     final response = await _client.post(
       _uri('/api/v1/chat'),
       headers: {'Content-Type': 'application/json', ..._authHeaders},
-      body: jsonEncode({'messages': messages}),
+      body: jsonEncode({'messages': messages, 'mode': mode}),
     ).timeout(const Duration(seconds: 70));
 
     dynamic data;
