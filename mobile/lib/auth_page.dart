@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'nexus_api.dart';
 import 'main.dart';
+import 'biometric_service.dart';
+import 'biometric_settings_page.dart';
 
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
@@ -12,6 +14,7 @@ class AuthGate extends StatefulWidget {
 class _AuthGateState extends State<AuthGate> {
   static const storage = FlutterSecureStorage();
   bool checking = true;
+  bool locked = false;
   String? email;
 
   @override
@@ -27,6 +30,9 @@ class _AuthGateState extends State<AuthGate> {
       try {
         final user = await NexusApi().currentUser();
         email = user['email']?.toString();
+        if (email != null && await NexusBiometricService().isEnabled) {
+          locked = !await NexusBiometricService().authenticate();
+        }
       } catch (_) {
         await storage.delete(key: 'nexus_access_token');
         NexusApi.authToken = null;
@@ -44,13 +50,20 @@ class _AuthGateState extends State<AuthGate> {
   Future<void> _signOut() async {
     await storage.delete(key: 'nexus_access_token');
     NexusApi.authToken = null;
-    if (mounted) setState(() => email = null);
+    if (mounted) setState(() { email = null; locked = false; });
   }
 
   @override
   Widget build(BuildContext context) {
     if (checking) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (email != null && locked) {
+      return BiometricLockPage(onUnlock: () async {
+        final ok = await NexusBiometricService().authenticate();
+        if (ok && mounted) setState(() => locked = false);
+        return ok;
+      });
     }
     if (email != null) {
       return NexusHome(email: email!, onLogout: _signOut);
