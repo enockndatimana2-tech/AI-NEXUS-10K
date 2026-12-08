@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'nexus_api.dart';
+import 'auth_page.dart';
 
 void main() {
   runApp(const AINexusApp());
@@ -26,13 +27,15 @@ class AINexusApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: const NexusHome(),
+      home: const AuthGate(),
     );
   }
 }
 
 class NexusHome extends StatefulWidget {
-  const NexusHome({super.key});
+  final String email;
+  final VoidCallback onLogout;
+  const NexusHome({super.key, required this.email, required this.onLogout});
 
   @override
   State<NexusHome> createState() => _NexusHomeState();
@@ -45,7 +48,7 @@ class _NexusHomeState extends State<NexusHome> {
     DashboardPage(onNavigate: (index) => setState(() => selectedIndex = index)),
     const ChatPage(),
     const ToolsPage(),
-    const ProfilePage(),
+    ProfilePage(email: widget.email, onLogout: widget.onLogout),
   ];
 
   @override
@@ -124,6 +127,7 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   void initState() {
     super.initState();
+    api.recordEvent('dashboard.opened');
     refreshDashboard();
   }
 
@@ -429,6 +433,7 @@ class _ChatPageState extends State<ChatPage> {
       error = null;
     });
     try {
+      api.recordEvent('chat.sent');
       final answer = await api.chat(messages);
       if (!mounted) return;
       setState(() {
@@ -533,6 +538,7 @@ class _ToolsPageState extends State<ToolsPage> {
   @override
   void dispose() { searchController.dispose(); api.close(); super.dispose(); }
   Future<void> load({String query = ''}) async {
+    if (query.trim().isNotEmpty) api.recordEvent('integration.search');
     setState(() { loading = true; error = null; });
     try {
       final values = await Future.wait([api.integrations(query: query), api.candidates(query: query)]);
@@ -588,42 +594,27 @@ class _ToolsPageState extends State<ToolsPage> {
 }
 
 class ProfilePage extends StatelessWidget {
-  const ProfilePage({super.key});
+  final String email;
+  final VoidCallback onLogout;
+  const ProfilePage({super.key, required this.email, required this.onLogout});
 
   @override
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const CircleAvatar(
-              radius: 45,
-              backgroundColor: Color(0xFF312E81),
-              child: Icon(Icons.person, size: 48),
-            ),
-            const SizedBox(height: 18),
-            const Text(
-              'NEXUS USER',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 22,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Account registration will be connected to the backend.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white60),
-            ),
-            const SizedBox(height: 24),
-            const Chip(
-              avatar: Icon(Icons.verified_user, color: nexusBlue),
-              label: Text('AI NEXUS 10K'),
-            ),
-          ],
-        ),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          const CircleAvatar(radius: 45, backgroundColor: Color(0xFF312E81),
+            child: Icon(Icons.person, size: 48)),
+          const SizedBox(height: 18),
+          const Text('YOUR ACCOUNT', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22)),
+          const SizedBox(height: 8),
+          SelectableText(email, style: const TextStyle(color: Colors.white70)),
+          const SizedBox(height: 24),
+          const Chip(avatar: Icon(Icons.verified_user, color: nexusBlue), label: Text('Verified session')),
+          const SizedBox(height: 18),
+          OutlinedButton.icon(onPressed: onLogout, icon: const Icon(Icons.logout), label: const Text('Sign out')),
+        ]),
       ),
     );
   }
