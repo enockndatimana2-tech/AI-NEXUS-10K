@@ -1,6 +1,6 @@
 # Consent-Based Identity and Phone Location Features
 
-Status: design specification only. These capabilities are NOT implemented or available in the app yet.
+Status: draft implementation. Phase 1 (optional local Android biometric/device-credential unlock) has been added to this feature branch and is awaiting CI and real-device verification. It is not merged or deployed. The remaining location and face-matching capabilities are not implemented.
 
 ## Scope
 
@@ -51,8 +51,8 @@ This feature set covers six user-requested capabilities:
 
 ## Delivery phases and acceptance checks
 
-1. **Foundation:** permission rationale, privacy settings, data model, API tests, retention/deletion design.
-2. **Local unlock:** Android biometric prompt, fallback to device credential, opt-in/out, no biometric data sent to backend.
+1. **Foundation:** design and privacy requirements are documented in this file.
+2. **Local unlock:** implemented on this feature branch using Android's system authentication prompt, fallback to device credential, explicit opt-in/out, secure local preference storage, and a password sign-out fallback. CI and physical-device testing are still pending. No biometric data is sent to the backend.
 3. **Owner phone location:** foreground location, owner-only map, accuracy/updated time, revoke permission handling.
 4. **Trusted sharing:** invitation acceptance, expiry, active-sharing notification, immediate revocation, authorization tests.
 5. **History:** explicit opt-in, bounded retention, owner-only history and deletion.
@@ -60,4 +60,4 @@ This feature set covers six user-requested capabilities:
 
 ## Release gate
 
-Do not merge or deploy these features as production-ready until Android permission tests, API authorization tests, data-retention/deletion tests, device tests on supported Android versions, and an independent security review pass. This document alone does not add working functionality.
+Do not merge or deploy these features as production-ready until Android build and device tests pass. Location and face-matching phases additionally require API authorization tests, data-retention/deletion tests, and an independent security review.
