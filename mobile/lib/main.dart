@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'nexus_api.dart';
 import 'auth_page.dart';
 import 'plugin_hub_page.dart';
+import 'terminal_bridge_page.dart';
 
 void main() {
   runApp(const AINexusApp());
@@ -599,6 +600,19 @@ class _ToolsPageState extends State<ToolsPage> {
   Widget build(BuildContext context) {
     final entries = [...integrations.map((item) => {...item, '_source': 'Registry'}), ...candidates.map((item) => {...item, '_source': 'Discovery'})];
     return Column(children: [
+      Card(
+        color: const Color(0xFF172033),
+        margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+        child: ListTile(
+          leading: const Icon(Icons.terminal, color: nexusBlue),
+          title: const Text('Kali / Termux Terminal', style: TextStyle(fontWeight: FontWeight.bold)),
+          subtitle: const Text('Connect securely to the local Termux bridge on this phone.'),
+          trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const TerminalBridgePage()),
+          ),
+        ),
+      ),
       Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('AI INTEGRATION HUB', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
         const SizedBox(height: 6), const Text('Browse the live registry and curated AI service catalog.', style: TextStyle(color: Colors.white60)),
