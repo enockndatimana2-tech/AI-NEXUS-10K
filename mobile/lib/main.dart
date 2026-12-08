@@ -433,6 +433,7 @@ class _ChatPageState extends State<ChatPage> {
     {'role': 'assistant', 'content': 'Welcome to AI NEXUS 10K. Ask me anything.'},
   ];
   bool sending = false;
+  String selectedMode = 'general';
   String? error;
 
   Future<void> sendMessage() async {
@@ -446,7 +447,7 @@ class _ChatPageState extends State<ChatPage> {
     });
     try {
       api.recordEvent('chat.sent');
-      final answer = await api.chat(messages);
+      final answer = await api.chat(messages, mode: selectedMode);
       if (!mounted) return;
       setState(() {
         messages.add({'role': 'assistant', 'content': answer});
@@ -471,9 +472,41 @@ class _ChatPageState extends State<ChatPage> {
   @override
   Widget build(BuildContext context) {
     return Column(children: [
-      const Padding(
-        padding: EdgeInsets.all(16),
-        child: Text('NEXUS AI ASSISTANT', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 19)),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 12, 8),
+        child: Row(children: [
+          const Expanded(
+            child: Text('NEXUS AI ASSISTANT',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+          ),
+          DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: selectedMode,
+              dropdownColor: const Color(0xFF172033),
+              style: const TextStyle(color: nexusBlue, fontSize: 13),
+              items: const [
+                DropdownMenuItem(value: 'general', child: Text('General')),
+                DropdownMenuItem(value: 'research', child: Text('Research')),
+                DropdownMenuItem(value: 'coding', child: Text('Coding')),
+                DropdownMenuItem(value: 'writing', child: Text('Writing')),
+                DropdownMenuItem(value: 'tutor', child: Text('Tutor')),
+              ],
+              onChanged: sending ? null : (value) {
+                if (value != null) setState(() => selectedMode = value);
+              },
+            ),
+          ),
+          IconButton(
+            tooltip: 'New conversation',
+            onPressed: sending ? null : () => setState(() {
+              messages
+                ..clear()
+                ..add({'role': 'assistant', 'content': 'New conversation started. How can I help?'});
+              error = null;
+            }),
+            icon: const Icon(Icons.add_comment_outlined),
+          ),
+        ]),
       ),
       Expanded(child: ListView.builder(
         padding: const EdgeInsets.all(16),
