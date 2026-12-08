@@ -216,3 +216,8 @@ def list_audit_events(limit: int = Query(default=50, ge=1, le=200), offset: int 
 from .mcp_gateway import create_mcp_router
 
 app.include_router(create_mcp_router(list_integrations, get_integration))
+
+
+from .discovery_routes import create_discovery_router
+
+app.include_router(create_discovery_router(IntegrationIn, create_integration, require_admin))

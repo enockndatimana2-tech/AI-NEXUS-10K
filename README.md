@@ -31,6 +31,10 @@ AI NEXUS 10K is a Flutter Android client and FastAPI backend for discovering, ca
 - Integration registry: `GET /api/v1/integrations`
 - Search, category/status filters, and pagination
 - Integration lookup: `GET /api/v1/integrations/{id}`
+- Curated discovery catalog: `GET /api/v1/discovery/candidates`
+- Candidate search by text/category, with verification state and capability metadata
+- Admin-protected candidate import: `POST /api/v1/discovery/import/{candidate_id}`
+- Discovery imports are created as `listed`; no provider is automatically activated or called
 - Admin-token protected create/delete operations
 - Admin audit log: `GET /api/v1/admin/audit`
 - MCP JSON-RPC endpoint: `POST /mcp`
