@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'termux_integration.dart';
 
 const Color _blue = Color(0xFF38BDF8);
 const Color _panel = Color(0xFF111827);
@@ -185,6 +186,9 @@ class _SecurityLabPageState extends State<SecurityLabPage> {
         const SizedBox(height: 8),
         const SelectableText('Official guide: https://www.kali.org/docs/nethunter/nethunter-rootless/',
           style: TextStyle(color: _blue, height: 1.5)),
+        const SizedBox(height: 16),
+        const SizedBox(height: 20),
+        const TermuxIntegrationSection(),
         const SizedBox(height: 16),
         _notice(Icons.info_outline, 'Current capability',
           'This section provides offline lessons, safe command examples, guided exercises and a knowledge quiz. It does not install Kali, run remote commands or scan networks. Future hands-on tools must be authorized and safely isolated.',
