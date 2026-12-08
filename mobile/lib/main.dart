@@ -1,5 +1,7 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'nexus_api.dart';
 import 'auth_page.dart';
 import 'plugin_hub_page.dart';
@@ -131,6 +133,7 @@ class _DashboardPageState extends State<DashboardPage> {
   int integrationCount = 0;
   int discoveryCount = 0;
   int usageCount = 0;
+  List<Map<String, dynamic>> recentActivity = [];
   DateTime? lastChecked;
 
   @override
@@ -160,7 +163,10 @@ class _DashboardPageState extends State<DashboardPage> {
         ]);
         registered = results[0] as List<Map<String, dynamic>>;
         discovered = results[1] as List<Map<String, dynamic>>;
-        usageCount = (results[2] as Map<String, dynamic>)['total_events'] as int? ?? 0;
+        final usage = results[2] as Map<String, dynamic>;
+        usageCount = usage['total_events'] as int? ?? 0;
+        recentActivity = (usage['last_7_days'] as List? ?? const [])
+            .cast<Map<String, dynamic>>();
       }
       if (!mounted) return;
       setState(() {
@@ -283,6 +289,20 @@ class _DashboardPageState extends State<DashboardPage> {
               ]),
             ),
           ],
+          if (!loading && recentActivity.isNotEmpty) ...[
+            const SizedBox(height: 22),
+            const Text('ACTIVITY · LAST 7 DAYS', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1.2, color: Colors.white70)),
+            const SizedBox(height: 8),
+            ...recentActivity.take(5).map((item) => Card(
+              color: const Color(0xFF111827),
+              child: ListTile(
+                dense: true,
+                leading: const Icon(Icons.bolt, color: nexusBlue),
+                title: Text(item['event_type']?.toString() ?? 'Activity'),
+                trailing: Text((item['count'] ?? 0).toString(), style: const TextStyle(fontWeight: FontWeight.bold, color: nexusBlue)),
+              ),
+            )),
+          ],
           const SizedBox(height: 24),
           const Text('QUICK ACCESS', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1.2, color: Colors.white70)),
           const SizedBox(height: 12),
@@ -308,7 +328,7 @@ class _DashboardPageState extends State<DashboardPage> {
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('LIVE OPERATIONS', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: .6)),
                 SizedBox(height: 5),
-                Text('Dashboard figures are read from the backend registry. Request analytics and historical charts will appear when event tracking is added to the server.',
+                Text('Dashboard figures and the seven-day activity summary are read from your account and the backend registry. Detailed trend charts can be added as the analytics service grows.',
                   style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.45)),
               ])),
             ]),
@@ -429,13 +449,67 @@ class ChatPage extends StatefulWidget {
 
 class _ChatPageState extends State<ChatPage> {
   final api = NexusApi();
+  final stt.SpeechToText speech = stt.SpeechToText();
+  final FlutterTts tts = FlutterTts();
   final controller = TextEditingController();
   final messages = <Map<String, String>>[
     {'role': 'assistant', 'content': 'Welcome to AI NEXUS 10K. Ask me anything.'},
   ];
   bool sending = false;
+  bool speechAvailable = false;
+  bool listening = false;
+  bool voiceReplies = false;
   String selectedMode = 'general';
   String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeVoice();
+  }
+
+  Future<void> _initializeVoice() async {
+    try {
+      final available = await speech.initialize(
+        onStatus: (_) {
+          if (mounted) setState(() => listening = speech.isListening);
+        },
+        onError: (speechError) {
+          if (mounted) setState(() => error = speechError.errorMsg);
+        },
+      );
+      await tts.setSpeechRate(0.48);
+      if (mounted) setState(() => speechAvailable = available);
+    } catch (_) {
+      if (mounted) setState(() => speechAvailable = false);
+    }
+  }
+
+  Future<void> _toggleListening() async {
+    if (speech.isListening) {
+      await speech.stop();
+      if (mounted) setState(() => listening = false);
+      return;
+    }
+    if (!speechAvailable) {
+      setState(() => error = 'Voice input is unavailable. Check microphone permission and Android speech services.');
+      return;
+    }
+    try {
+      await speech.listen(onResult: (result) {
+        if (!mounted) return;
+        final words = result.recognizedWords;
+        controller.value = TextEditingValue(
+          text: words,
+          selection: TextSelection.collapsed(offset: words.length),
+        );
+        setState(() {});
+      });
+      if (mounted) setState(() => listening = speech.isListening);
+    } catch (e) {
+      if (mounted) setState(() => error = 'Voice input failed: $e');
+    }
+  }
 
   Future<void> sendMessage() async {
     final text = controller.text.trim();
@@ -448,12 +522,18 @@ class _ChatPageState extends State<ChatPage> {
     });
     try {
       api.recordEvent('chat.sent');
-      final answer = await api.chat(messages, mode: selectedMode);
+      final requestMessages = messages.length > 30
+          ? messages.sublist(messages.length - 30)
+          : messages;
+      final answer = await api.chat(requestMessages, mode: selectedMode);
       if (!mounted) return;
       setState(() {
         messages.add({'role': 'assistant', 'content': answer});
         sending = false;
       });
+      if (voiceReplies) {
+        try { await tts.speak(answer); } catch (_) {}
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -465,6 +545,8 @@ class _ChatPageState extends State<ChatPage> {
 
   @override
   void dispose() {
+    speech.stop();
+    tts.stop();
     controller.dispose();
     api.close();
     super.dispose();
@@ -497,6 +579,11 @@ class _ChatPageState extends State<ChatPage> {
                 if (value != null) setState(() => selectedMode = value);
               },
             ),
+          ),
+          IconButton(
+            tooltip: voiceReplies ? 'Turn off spoken replies' : 'Turn on spoken replies',
+            onPressed: () => setState(() => voiceReplies = !voiceReplies),
+            icon: Icon(voiceReplies ? Icons.volume_up : Icons.volume_off, color: voiceReplies ? nexusBlue : Colors.white54),
           ),
           IconButton(
             tooltip: 'New conversation',
@@ -557,7 +644,12 @@ class _ChatPageState extends State<ChatPage> {
             ),
             onSubmitted: (_) => sendMessage(),
           )),
-          const SizedBox(width: 8),
+          IconButton(
+            tooltip: listening ? 'Stop voice input' : 'Speak your message',
+            onPressed: sending ? null : _toggleListening,
+            icon: Icon(listening ? Icons.mic : Icons.mic_none, color: listening ? Colors.redAccent : nexusBlue),
+          ),
+          const SizedBox(width: 4),
           IconButton.filled(
             onPressed: sending ? null : sendMessage,
             icon: const Icon(Icons.send),
