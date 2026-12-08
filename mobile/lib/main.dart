@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'nexus_api.dart';
 import 'auth_page.dart';
+import 'plugin_hub_page.dart';
 
 void main() {
   runApp(const AINexusApp());
@@ -48,6 +49,7 @@ class _NexusHomeState extends State<NexusHome> {
     DashboardPage(onNavigate: (index) => setState(() => selectedIndex = index)),
     const ChatPage(),
     const ToolsPage(),
+    const PluginHubPage(),
     ProfilePage(email: widget.email, onLogout: widget.onLogout),
   ];
 
@@ -95,6 +97,11 @@ class _NexusHomeState extends State<NexusHome> {
             icon: Icon(Icons.build_outlined),
             selectedIcon: Icon(Icons.build),
             label: 'Tools',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.extension_outlined),
+            selectedIcon: Icon(Icons.extension),
+            label: 'Plugins',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
@@ -282,8 +289,10 @@ class _DashboardPageState extends State<DashboardPage> {
             subtitle: 'Start a conversation', onTap: () => widget.onNavigate(1)),
           _DashboardAction(icon: Icons.extension_outlined, title: 'Integrations Hub',
             subtitle: 'Explore registered AI services and discovery', onTap: () => widget.onNavigate(2)),
+          _DashboardAction(icon: Icons.person_outline, title: 'Plugin Marketplace',
+            subtitle: 'Install AI capabilities and manage plugin settings', onTap: () => widget.onNavigate(3)),
           _DashboardAction(icon: Icons.person_outline, title: 'Account & Platform',
-            subtitle: 'View your account area', onTap: () => widget.onNavigate(3)),
+            subtitle: 'View your account area', onTap: () => widget.onNavigate(4)),
           const SizedBox(height: 22),
           Container(
             padding: const EdgeInsets.all(16),

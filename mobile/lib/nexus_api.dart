@@ -126,5 +126,53 @@ class NexusApi {
     return data['reply'] as String;
   }
 
+  Future<Map<String, dynamic>> plugins({String query = '', bool installedOnly = false}) async {
+    final response = await _client.get(
+      _uri('/api/v1/plugins', {
+        if (query.trim().isNotEmpty) 'q': query.trim(),
+        if (installedOnly) 'installed_only': 'true',
+      }),
+      headers: _authHeaders,
+    ).timeout(const Duration(seconds: 20));
+    if (response.statusCode != 200) {
+      throw Exception('Plugin catalog request failed (HTTP \${response.statusCode}).');
+    }
+    return Map<String, dynamic>.from(jsonDecode(response.body) as Map);
+  }
+
+  Future<void> installPlugin(String pluginId) async {
+    final response = await _client.post(
+      _uri('/api/v1/plugins/$pluginId/install'),
+      headers: _authHeaders,
+    ).timeout(const Duration(seconds: 20));
+    if (response.statusCode != 201) {
+      final data = jsonDecode(response.body);
+      throw Exception(data is Map ? data['detail']?.toString() ?? 'Could not install plugin.' : 'Could not install plugin.');
+    }
+  }
+
+  Future<void> uninstallPlugin(String pluginId) async {
+    final response = await _client.delete(
+      _uri('/api/v1/plugins/$pluginId/install'),
+      headers: _authHeaders,
+    ).timeout(const Duration(seconds: 20));
+    if (response.statusCode != 200) throw Exception('Could not uninstall plugin (HTTP \${response.statusCode}).');
+  }
+
+  Future<void> updatePluginSettings(String pluginId, {bool? enabled, Map<String, dynamic> settings = const {}}) async {
+    final response = await _client.patch(
+      _uri('/api/v1/plugins/$pluginId/settings'),
+      headers: {'Content-Type': 'application/json', ..._authHeaders},
+      body: jsonEncode({
+        if (enabled != null) 'enabled': enabled,
+        'settings': settings,
+      }),
+    ).timeout(const Duration(seconds: 20));
+    if (response.statusCode != 200) {
+      final data = jsonDecode(response.body);
+      throw Exception(data is Map ? data['detail']?.toString() ?? 'Could not update plugin settings.' : 'Could not update plugin settings.');
+    }
+  }
+
   void close() => _client.close();
 }
