@@ -19,6 +19,19 @@ def test_plugin_catalog_install_settings_and_uninstall():
         assert body["catalog_count"] >= 15
         assert any(item["id"] == "nexus_chat" for item in body["items"])
 
+        created = client.post("/api/v1/plugins/catalog", headers={"X-Admin-Token": "ci-test-admin-token"}, json={
+            "id": "custom_demo_plugin",
+            "name": "Custom Demo Plugin",
+            "category": "Testing",
+            "provider": "AI NEXUS",
+            "description": "A test plugin created through the admin catalog API.",
+            "capabilities": ["demo"],
+            "adapter_status": "planned",
+            "connection_required": False,
+        })
+        assert created.status_code == 201
+        assert created.json()["id"] == "custom_demo_plugin"
+
         installed = client.post("/api/v1/plugins/web_search/install", headers=headers)
         assert installed.status_code == 201
         assert installed.json()["installed"] is True
