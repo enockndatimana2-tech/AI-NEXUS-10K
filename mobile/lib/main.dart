@@ -7,6 +7,7 @@ import 'auth_page.dart';
 import 'plugin_hub_page.dart';
 import 'terminal_bridge_page.dart';
 import 'legal_page.dart';
+import 'language_support.dart';
 
 void main() {
   runApp(const AINexusApp());
@@ -20,7 +21,11 @@ class AINexusApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return ValueListenableBuilder<Locale>(
+      valueListenable: NexusLanguage.locale,
+      builder: (context, locale, _) => MaterialApp(
+      locale: locale,
+      supportedLocales: NexusLanguage.supported.keys.map((code) => Locale(code)),
       debugShowCheckedModeBanner: false,
       title: 'AI NEXUS 10K',
       theme: ThemeData(
@@ -33,7 +38,7 @@ class AINexusApp extends StatelessWidget {
         useMaterial3: true,
       ),
       home: const AuthGate(),
-    );
+    ));
   }
 }
 
@@ -90,27 +95,27 @@ class _NexusHomeState extends State<NexusHome> {
           NavigationDestination(
             icon: Icon(Icons.dashboard_outlined),
             selectedIcon: Icon(Icons.dashboard),
-            label: 'Home',
+            label: NexusLanguage.text(context, 'home'),
           ),
           NavigationDestination(
             icon: Icon(Icons.chat_bubble_outline),
             selectedIcon: Icon(Icons.chat),
-            label: 'Chat',
+            label: NexusLanguage.text(context, 'chat'),
           ),
           NavigationDestination(
             icon: Icon(Icons.build_outlined),
             selectedIcon: Icon(Icons.build),
-            label: 'Tools',
+            label: NexusLanguage.text(context, 'tools'),
           ),
           NavigationDestination(
             icon: Icon(Icons.extension_outlined),
             selectedIcon: Icon(Icons.extension),
-            label: 'Plugins',
+            label: NexusLanguage.text(context, 'plugins'),
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person),
-            label: 'Profile',
+            label: NexusLanguage.text(context, 'profile'),
           ),
         ],
       ),
@@ -767,21 +772,23 @@ class ProfilePage extends StatelessWidget {
           const CircleAvatar(radius: 45, backgroundColor: Color(0xFF312E81),
             child: Icon(Icons.person, size: 48)),
           const SizedBox(height: 18),
-          const Text('YOUR ACCOUNT', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22)),
+          Text(NexusLanguage.text(context, 'account'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22)),
           const SizedBox(height: 8),
           SelectableText(email, style: const TextStyle(color: Colors.white70)),
           const SizedBox(height: 24),
-          const Chip(avatar: Icon(Icons.verified_user, color: nexusBlue), label: Text('Signed-in session')),
+          const Chip(avatar: Icon(Icons.verified_user, color: nexusBlue), label: Text(NexusLanguage.text(context, 'signed_in'))),
           const SizedBox(height: 18),
+          const NexusLanguagePicker(),
+          const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const LegalHubPage()),
             ),
             icon: const Icon(Icons.policy_outlined),
-            label: const Text('Copyright · Privacy · Disclaimer'),
+            label: Text(NexusLanguage.text(context, 'legal')),
           ),
           const SizedBox(height: 12),
-          OutlinedButton.icon(onPressed: onLogout, icon: const Icon(Icons.logout), label: const Text('Sign out')),
+          OutlinedButton.icon(onPressed: onLogout, icon: const Icon(Icons.logout), label: Text(NexusLanguage.text(context, 'sign_out'))),
         ]),
       ),
     );
