@@ -1,7 +1,7 @@
 """Secure OpenAI-compatible chat proxy. Provider credentials stay on the server."""
 import os
 import httpx
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 class ChatMessage(BaseModel):
@@ -12,10 +12,10 @@ class ChatRequest(BaseModel):
     messages: list[ChatMessage] = Field(min_length=1, max_length=30)
 
 
-def create_chat_router():
+def create_chat_router(require_user):
     router = APIRouter(prefix="/api/v1/chat", tags=["chat"])
 
-    @router.post("")
+    @router.post("", dependencies=[Depends(require_user)])
     async def chat(payload: ChatRequest):
         api_key = os.getenv("OPENAI_API_KEY", "").strip()
         if not api_key:
