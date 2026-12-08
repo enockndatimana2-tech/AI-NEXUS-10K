@@ -75,49 +75,105 @@ class _NexusHomeState extends State<NexusHome> {
           ),
         ],
       ),
-      body: IndexedStack(
-        index: selectedIndex,
-        children: pages,
-      ),
-      bottomNavigationBar: NavigationBar(
-        backgroundColor: const Color(0xFF111827),
-        selectedIndex: selectedIndex,
-        onDestinationSelected: (index) {
-          setState(() => selectedIndex = index);
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final wideLayout = constraints.maxWidth >= 840;
+          final workspace = Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: wideLayout ? 1200 : double.infinity,
+              ),
+              child: IndexedStack(index: selectedIndex, children: pages),
+            ),
+          );
+          if (!wideLayout) return workspace;
+          return Row(
+            children: [
+              NavigationRail(
+                backgroundColor: const Color(0xFF111827),
+                selectedIndex: selectedIndex,
+                labelType: NavigationRailLabelType.all,
+                onDestinationSelected: (index) =>
+                    setState(() => selectedIndex = index),
+                destinations: const [
+                  NavigationRailDestination(
+                    icon: Icon(Icons.dashboard_outlined),
+                    selectedIcon: Icon(Icons.dashboard),
+                    label: Text('Home'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.chat_bubble_outline),
+                    selectedIcon: Icon(Icons.chat),
+                    label: Text('Chat'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.build_outlined),
+                    selectedIcon: Icon(Icons.build),
+                    label: Text('Tools'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.extension_outlined),
+                    selectedIcon: Icon(Icons.extension),
+                    label: Text('Plugins'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.person_outline),
+                    selectedIcon: Icon(Icons.person),
+                    label: Text('Profile'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.security_outlined),
+                    selectedIcon: Icon(Icons.security),
+                    label: Text('Security'),
+                  ),
+                ],
+              ),
+              const VerticalDivider(width: 1, thickness: 1),
+              Expanded(child: workspace),
+            ],
+          );
         },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.chat_bubble_outline),
-            selectedIcon: Icon(Icons.chat),
-            label: 'Chat',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.build_outlined),
-            selectedIcon: Icon(Icons.build),
-            label: 'Tools',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.extension_outlined),
-            selectedIcon: Icon(Icons.extension),
-            label: 'Plugins',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profile',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.security_outlined),
-            selectedIcon: Icon(Icons.security),
-            label: 'Security',
-          ),
-        ],
       ),
+      bottomNavigationBar: MediaQuery.sizeOf(context).width < 840
+          ? NavigationBar(
+              backgroundColor: const Color(0xFF111827),
+              selectedIndex: selectedIndex,
+              onDestinationSelected: (index) =>
+                  setState(() => selectedIndex = index),
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.dashboard_outlined),
+                  selectedIcon: Icon(Icons.dashboard),
+                  label: 'Home',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.chat_bubble_outline),
+                  selectedIcon: Icon(Icons.chat),
+                  label: 'Chat',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.build_outlined),
+                  selectedIcon: Icon(Icons.build),
+                  label: 'Tools',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.extension_outlined),
+                  selectedIcon: Icon(Icons.extension),
+                  label: 'Plugins',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.person_outline),
+                  selectedIcon: Icon(Icons.person),
+                  label: 'Profile',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.security_outlined),
+                  selectedIcon: Icon(Icons.security),
+                  label: 'Security',
+                ),
+              ],
+            )
+          : null,
     );
   }
 }
@@ -257,8 +313,8 @@ class _DashboardPageState extends State<DashboardPage> {
                 style: const TextStyle(fontSize: 11, color: Colors.white38)),
           ]),
           const SizedBox(height: 12),
-          GridView.count(
-            crossAxisCount: 2,
+          LayoutBuilder(builder: (context, gridConstraints) => GridView.count(
+            crossAxisCount: gridConstraints.maxWidth >= 700 ? 4 : 2,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 10,
@@ -277,7 +333,7 @@ class _DashboardPageState extends State<DashboardPage> {
               _DashboardMetric(icon: Icons.speed, label: 'My Activity',
                 value: loading ? '—' : usageCount.toString(), detail: 'Recorded account events', accent: Colors.amberAccent),
             ],
-          ),
+          )),
           if (error != null) ...[
             const SizedBox(height: 12),
             Container(
@@ -402,7 +458,7 @@ class FeatureCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: (MediaQuery.of(context).size.width - 52) / 2,
+      width: double.infinity,
       child: Container(
         padding: const EdgeInsets.all(17),
         decoration: BoxDecoration(
@@ -500,7 +556,7 @@ class _ChatPageState extends State<ChatPage> {
           return Align(
             alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
             child: Container(
-              constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.84),
+              constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width >= 840 ? 720 : MediaQuery.sizeOf(context).width * 0.84),
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.all(15),
               decoration: BoxDecoration(
@@ -545,8 +601,10 @@ class _ChatPageState extends State<ChatPage> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         child: Text(error!, style: const TextStyle(color: Colors.orangeAccent)),
       ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+      SafeArea(
+        top: false,
+        child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
         child: Row(children: [
           Expanded(child: TextField(
             controller: controller,
@@ -567,6 +625,7 @@ class _ChatPageState extends State<ChatPage> {
             icon: const Icon(Icons.send),
           ),
         ]),
+        ),
       ),
     ]);
   }
