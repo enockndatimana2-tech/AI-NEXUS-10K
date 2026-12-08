@@ -2,7 +2,7 @@ name: AI NEXUS 10K CI
 
 on:
   push:
-    branches: [main, feature/discovery-registry-v1, feature/connect-render-backend, feature/complete-auth-analytics, feature/plugin-platform-v1]
+    branches: [main, feature/discovery-registry-v1, feature/connect-render-backend, feature/complete-auth-analytics, feature/plugin-platform-v1, feature/advanced-ai-modes]
     paths:
       - "mobile/**"
       - "backend/**"
