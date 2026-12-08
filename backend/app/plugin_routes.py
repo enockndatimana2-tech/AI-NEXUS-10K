@@ -4,6 +4,7 @@ Catalog records describe capabilities; they do not imply third-party services ar
 Provider credentials must be configured through a dedicated OAuth flow or server-side secret store.
 """
 import json
+import re
 import sqlite3
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -38,12 +39,23 @@ PLUGIN_CATALOG = [
 ]
 
 
+class PluginCatalogIn(BaseModel):
+    id: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]{1,59}$")
+    name: str = Field(min_length=2, max_length=100)
+    category: str = Field(min_length=2, max_length=60)
+    provider: str = Field(min_length=2, max_length=100)
+    description: str = Field(default="", max_length=1200)
+    capabilities: list[str] = Field(default_factory=list, max_length=30)
+    adapter_status: str = Field(default="planned", pattern="^(ready|catalog_only|planned)$")
+    connection_required: bool = True
+
+
 class PluginSettingsIn(BaseModel):
     enabled: bool | None = None
     settings: dict[str, str | int | float | bool | None] = Field(default_factory=dict, max_length=20)
 
 
-def create_plugin_router(connect, require_user):
+def create_plugin_router(connect, require_user, require_admin):
     router = APIRouter(prefix="/api/v1/plugins", tags=["plugins"])
 
     with connect() as db:
@@ -64,6 +76,19 @@ def create_plugin_router(connect, require_user):
     def ensure_plugin_table():
         with connect() as db:
             db.execute("""
+                CREATE TABLE IF NOT EXISTS plugin_catalog (
+                    id TEXT PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    category TEXT NOT NULL,
+                    provider TEXT NOT NULL,
+                    description TEXT NOT NULL,
+                    capabilities TEXT NOT NULL,
+                    adapter_status TEXT NOT NULL,
+                    connection_required INTEGER NOT NULL DEFAULT 1,
+                    created_at TEXT NOT NULL
+                )
+            """)
+            db.execute("""
                 CREATE TABLE IF NOT EXISTS user_plugins (
                     user_id TEXT NOT NULL,
                     plugin_id TEXT NOT NULL,
@@ -75,10 +100,25 @@ def create_plugin_router(connect, require_user):
                 )
             """)
             db.execute("CREATE INDEX IF NOT EXISTS idx_user_plugins_user ON user_plugins(user_id)")
+            now = datetime.now(timezone.utc).isoformat()
+            for item in PLUGIN_CATALOG:
+                db.execute(
+                    "INSERT OR IGNORE INTO plugin_catalog (id,name,category,provider,description,capabilities,adapter_status,connection_required,created_at) VALUES (?,?,?,?,?,?,?,?,?)",
+                    (item["id"], item["name"], item["category"], item["provider"], item["description"],
+                     json.dumps(item["capabilities"]), item["adapter_status"], int(item["connection_required"]), now),
+                )
             db.commit()
 
     def plugin_by_id(plugin_id):
-        return next((item for item in PLUGIN_CATALOG if item["id"] == plugin_id), None)
+        ensure_plugin_table()
+        with connect() as db:
+            row = db.execute("SELECT * FROM plugin_catalog WHERE id=?", (plugin_id,)).fetchone()
+        if row is None:
+            return None
+        item = dict(row)
+        item["capabilities"] = json.loads(item["capabilities"])
+        item["connection_required"] = bool(item["connection_required"])
+        return item
 
     def safe_settings(settings):
         blocked = {"api_key", "apikey", "token", "secret", "password", "credential", "authorization"}
@@ -89,6 +129,25 @@ def create_plugin_router(connect, require_user):
             if len(key) > 60 or (isinstance(value, str) and len(value) > 500):
                 raise HTTPException(status_code=422, detail="Plugin preference is too large.")
         return settings
+
+    @router.post("/catalog", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin)])
+    def add_catalog_plugin(payload: PluginCatalogIn):
+        ensure_plugin_table()
+        now = datetime.now(timezone.utc).isoformat()
+        with connect() as db:
+            count = db.execute("SELECT COUNT(*) AS n FROM plugin_catalog").fetchone()["n"]
+            if count >= CATALOG_CAPACITY:
+                raise HTTPException(status_code=409, detail="Plugin catalog capacity has been reached.")
+            try:
+                db.execute(
+                    "INSERT INTO plugin_catalog (id,name,category,provider,description,capabilities,adapter_status,connection_required,created_at) VALUES (?,?,?,?,?,?,?,?,?)",
+                    (payload.id, payload.name, payload.category, payload.provider, payload.description,
+                     json.dumps(payload.capabilities), payload.adapter_status, int(payload.connection_required), now),
+                )
+                db.commit()
+            except sqlite3.IntegrityError:
+                raise HTTPException(status_code=409, detail="A plugin with this ID already exists.")
+        return {"id": payload.id, **payload.model_dump(), "created_at": now}
 
     @router.get("")
     def list_plugins(
@@ -104,8 +163,13 @@ def create_plugin_router(connect, require_user):
                 (user["id"],),
             ).fetchall()
         installed = {row["plugin_id"]: row for row in rows}
+        with connect() as db:
+            catalog_rows = db.execute("SELECT * FROM plugin_catalog ORDER BY category,name").fetchall()
         items = []
-        for plugin in PLUGIN_CATALOG:
+        for catalog_row in catalog_rows:
+            plugin = dict(catalog_row)
+            plugin["capabilities"] = json.loads(plugin["capabilities"])
+            plugin["connection_required"] = bool(plugin["connection_required"])
             if installed_only and plugin["id"] not in installed:
                 continue
             if category and plugin["category"].lower() != category.lower():
@@ -122,7 +186,7 @@ def create_plugin_router(connect, require_user):
                 "updated_at": row["updated_at"] if row else None,
                 "connection_status": "requires_connection" if plugin["connection_required"] else "not_required",
             })
-        return {"items": items, "count": len(items), "catalog_count": len(PLUGIN_CATALOG), "catalog_capacity": CATALOG_CAPACITY}
+        return {"items": items, "count": len(items), "catalog_count": len(catalog_rows), "catalog_capacity": CATALOG_CAPACITY}
 
     @router.post("/{plugin_id}/install", status_code=status.HTTP_201_CREATED)
     def install_plugin(plugin_id: str, user=Depends(require_user)):
