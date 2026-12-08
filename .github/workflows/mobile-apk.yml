@@ -2,7 +2,7 @@ name: AI NEXUS 10K CI
 
 on:
   push:
-    branches: [main, feature/discovery-registry-v1, feature/connect-render-backend, feature/complete-auth-analytics, feature/plugin-platform-v1, feature/advanced-ai-modes, feature/local-termux-bridge]
+    branches: [main, feature/discovery-registry-v1, feature/connect-render-backend, feature/complete-auth-analytics, feature/plugin-platform-v1, feature/advanced-ai-modes, feature/local-termux-bridge, feature/consented-identity-location]
     paths:
       - "mobile/**"
       - "backend/**"
@@ -76,7 +76,21 @@ jobs:
           """
           if "<queries>" not in text:
               text = text.replace(application_tag, queries + application_tag, 1)
-          manifest.write_text(text)
+          biometric_permission = '    <uses-permission android:name="android.permission.USE_BIOMETRIC" />\\n'
+          if biometric_permission.strip() not in text:
+              text = text.replace(application_tag, biometric_permission + application_tag, 1)
+              manifest.write_text(text)
+
+          main_activity = Path("android/app/src/main/kotlin/com/ainexus/ai_nexus_10k/MainActivity.kt")
+          if not main_activity.exists():
+              raise SystemExit("Generated Android MainActivity.kt was not found")
+          main_activity.write_text("""package com.ainexus.ai_nexus_10k
+
+          import io.flutter.embedding.android.FlutterFragmentActivity
+
+          class MainActivity : FlutterFragmentActivity()
+          """)
+
           if 'android:networkSecurityConfig="@xml/network_security_config"' not in text:
               if application_tag not in text:
                   raise SystemExit("Android application tag was not found")
