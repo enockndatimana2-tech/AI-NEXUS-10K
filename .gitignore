@@ -33,3 +33,4 @@ google-services.json
 
 # Android Profiling
 *.hprof
+\n# Backend secrets and runtime data\n.env\n.env.*\n!.env.example\n*.db\n*.sqlite\n*.sqlite3\n__pycache__/\n.pytest_cache/\n.venv/\n
