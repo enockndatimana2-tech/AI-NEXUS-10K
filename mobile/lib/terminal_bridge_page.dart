@@ -185,7 +185,7 @@ class _TerminalBridgePageState extends State<TerminalBridgePage> {
               style: const TextStyle(fontFamily: 'monospace', fontSize: 12, height: 1.45)),
           ),
           const SizedBox(height: 18),
-          const Text('The bridge token stays in Android secure storage. Requests go to this phone, not Railway. Never share the token.',
+          const Text('This connects to Termux only; Kali NetHunter must be installed separately for Kali tools. The token stays in Android secure storage. Requests stay on this phone, not Railway. Never share the token.',
             style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.4)),
         ],
       ),
