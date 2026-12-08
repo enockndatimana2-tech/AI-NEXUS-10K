@@ -28,6 +28,7 @@ AI NEXUS 10K is a Flutter Android client and FastAPI backend for discovering, ca
 ## Backend capabilities
 
 - FastAPI health endpoint: `GET /health`
+- AI chat proxy: `POST /api/v1/chat` (OpenAI-compatible; API key stays server-side)
 - Integration registry: `GET /api/v1/integrations`
 - Search, category/status filters, and pagination
 - Integration lookup: `GET /api/v1/integrations/{id}`
@@ -65,13 +66,15 @@ curl http://127.0.0.1:8000/health
 
 The API is intentionally bound to loopback. Configure a TLS reverse proxy and firewall before remote access. Back up the Docker volume `nexus_data`.
 
+Set `OPENAI_API_KEY` in the backend environment to enable AI chat. Optionally set `OPENAI_MODEL` (default `gpt-4o-mini`) and `OPENAI_BASE_URL` (default `https://api.openai.com/v1`). Keep the key only in the server environment; never add it to Flutter or GitHub source files.
+
 Interactive API documentation is available at `http://127.0.0.1:8000/docs` on the VPS.
 
 ## Android APK build
 
 The mobile project is under `mobile/`. GitHub Actions runs Flutter analysis and tests, then builds a release APK. Open the repository's Actions tab and download the `AI-NEXUS-10K-release-apk` artifact after a successful run.
 
-The current Android UI is a client foundation; live AI chat, account authentication, voice recognition, and provider connections still require their respective backend and mobile implementations.
+The Android client now connects its chat screen to the secure backend chat proxy and loads registry/discovery data. AI chat requires `OPENAI_API_KEY` configured on the backend service. Account authentication, voice recognition, persistent production database storage, and provider-specific account connections remain future work.
 
 ## MCP client example
 
