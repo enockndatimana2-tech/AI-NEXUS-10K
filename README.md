@@ -1,122 +1,97 @@
-# AI NEXUS 10K — Android Starter
+# AI NEXUS 10K
 
-**One Android home for discovering AI tools, services, and future integrations.**
+AI NEXUS 10K is a Flutter Android client and FastAPI backend for discovering, cataloguing, and securely integrating AI services.
 
-AI NEXUS 10K is an early-stage Android client for a planned platform that will organize AI tools and connect them through secure backend services. This repository currently provides a lightweight directory interface and a GitHub Actions workflow for building a debug APK.
+> **Honest project status:** the repository contains an Android UI, a searchable integration registry, protected registry administration, an audit trail, and a read-only MCP gateway. The 10,000-integration figure is a capacity target, not a claim that 10,000 providers are already verified or connected.
 
-> **Project status:** Starter/demo build. The app currently contains sample directory entries. It is not yet connected to live third-party services and does not contain 10,000 verified or working integrations. The “10K” name describes the project target, not the current number of integrations.
+## Repository layout
 
-## Current features
+```text
+.
+├── .github/workflows/
+│   ├── backend-ci.yml
+│   └── mobile-apk.yml
+├── backend/
+│   ├── app/main.py
+│   ├── app/mcp_gateway.py
+│   ├── tests/
+│   ├── Dockerfile
+│   └── requirements.txt
+├── mobile/
+│   ├── lib/main.dart
+│   ├── test/
+│   └── pubspec.yaml
+├── docker-compose.yml
+└── .env.example
+```
 
-- Dark-themed Android interface
-- Search through the sample AI integration directory
-- Browse sample integrations by category
-- Lightweight Android project structure
-- GitHub Actions workflow to build a debug APK
+## Backend capabilities
 
-## Device and build requirements
+- FastAPI health endpoint: `GET /health`
+- Integration registry: `GET /api/v1/integrations`
+- Search, category/status filters, and pagination
+- Integration lookup: `GET /api/v1/integrations/{id}`
+- Admin-token protected create/delete operations
+- Admin audit log: `GET /api/v1/admin/audit`
+- MCP JSON-RPC endpoint: `POST /mcp`
+- MCP tools: `search_integrations` and `get_integration`
+- SQLite persistence for the initial single-node deployment
+- Docker Compose deployment bound to localhost
 
-| Item | Setting |
-|---|---|
-| Application ID | `com.ainexus.tenk` |
-| Minimum Android version | Android 6.0 (API 23) |
-| Compile / target SDK | 35 |
-| Java | 17 |
-| Gradle | 8.9 |
+The MCP gateway exposes registry discovery only. It does not execute arbitrary URLs, run shell commands, or connect to provider accounts. Provider-specific adapters and explicit user authorization must be implemented and tested before live integrations are enabled.
 
-The app is intended to be suitable for modest Android devices, including phones with 4 GB RAM. Actual performance depends on the device and future features added.
+## Backend setup on Ubuntu 24.04
 
-## Build the APK with GitHub Actions
-
-You do not need to install Android Studio on your phone to use the included cloud build workflow.
-
-1. Download and extract this project ZIP.
-2. Sign in to GitHub and create a **new repository** (for example, `AI-NEXUS-10K-Android`).
-3. Upload the extracted project files and folders to the repository's `main` branch. Keep the `.github/workflows/build-apk.yml` file in place.
-4. Open the repository's **Actions** tab.
-5. Select **Build AI NEXUS Android APK** and run the workflow if it has not started automatically.
-6. Wait for the workflow to finish successfully.
-7. Open the completed workflow run and download the artifact named **AI-NEXUS-10K-debug-apk**.
-8. Extract the downloaded artifact ZIP and install `app-debug.apk` on your Android device. Android may ask you to allow installation from that source.
-
-A debug APK is for testing. A public release should use a properly configured signed release build and a secure release process.
-
-## Build locally
-
-Requirements: JDK 17, Android SDK Platform 35, and Gradle 8.9.
-
-From the project root, run:
+Install Docker Engine and the Docker Compose plugin, then from the repository root:
 
 ```bash
-gradle assembleDebug
+cp .env.example .env
+python3 -c 'import secrets; print(secrets.token_urlsafe(48))'
 ```
 
-The generated APK should be at:
+Put the generated value in `.env` as `NEXUS_ADMIN_TOKEN`. Never commit `.env` or place this token in the Android app.
 
-```text
-app/build/outputs/apk/debug/app-debug.apk
+Start the API:
+
+```bash
+docker compose up -d --build
+docker compose ps
+curl http://127.0.0.1:8000/health
 ```
 
-## Planned development roadmap
+The API is intentionally bound to loopback. Configure a TLS reverse proxy and firewall before remote access. Back up the Docker volume `nexus_data`.
 
-These are future development goals, not features that are already implemented:
+Interactive API documentation is available at `http://127.0.0.1:8000/docs` on the VPS.
 
-1. **Backend API:** Build a secure service layer (for example, Python/FastAPI).
-2. **Integration registry:** Store provider names, categories, capabilities, status, and documentation links.
-3. **Provider adapters:** Implement and test individual APIs and supported MCP servers.
-4. **Authentication:** Add secure user sign-in and provider authorization (OAuth where supported).
-5. **AI orchestration:** Route user tasks to suitable connected tools with permission checks.
-6. **Scale and monitoring:** Add database storage, caching, logging, rate limits, and health checks.
-7. **Catalog growth:** Expand toward 10,000 entries while clearly distinguishing listed, tested, and live integrations.
+## Android APK build
 
-## Suggested architecture
+The mobile project is under `mobile/`. GitHub Actions runs Flutter analysis and tests, then builds a release APK. Open the repository's Actions tab and download the `AI-NEXUS-10K-release-apk` artifact after a successful run.
 
-```text
-Android app
-    |
-    v
-Secure HTTPS API
-    |
-    +-- Authentication and authorization
-    +-- Integration registry and search
-    +-- AI task orchestration
-    +-- Provider / MCP adapters
-    |
-    v
-Database, cache, logs, and monitoring
-    |
-    v
-Approved third-party AI services
-```
+The current Android UI is a client foundation; live AI chat, account authentication, voice recognition, and provider connections still require their respective backend and mobile implementations.
 
-## Security notes
+## MCP client example
 
-- **Never** hard-code API keys, passwords, OAuth secrets, or private tokens in the Android app.
-- Do not commit secrets or `.env` files to GitHub.
-- Keep provider credentials on a secured backend and encrypt them at rest.
-- Use HTTPS, least-privilege permissions, rate limits, and explicit user consent for integrations.
-- Connect only to services and systems you are authorized to use, and follow each provider's terms.
+Configure an MCP client to connect to the deployed HTTPS endpoint ending in `/mcp`. The gateway currently provides:
+- `initialize`
+- `ping`
+- `tools/list`
+- `tools/call` for `search_integrations` and `get_integration`
 
-## Repository contents
+Use a TLS-protected URL. Do not expose the local admin token to MCP clients.
 
-```text
-AI-NEXUS-10K-Android/
-├── .github/workflows/build-apk.yml  # GitHub Actions APK build
-├── app/
-│   ├── build.gradle.kts
-│   └── src/main/
-│       ├── AndroidManifest.xml
-│       └── java/com/ainexus/tenk/MainActivity.kt
-├── build.gradle.kts
-├── gradle.properties
-├── settings.gradle.kts
-└── README.md
-```
+## Security and production readiness
 
-## Contributing
+Before enterprise production, complete and independently verify:
+- user identity, OAuth, role-based access, and per-user API keys
+- provider-specific adapters, credential vaulting, consent, and revocation
+- PostgreSQL migrations and tested backup/restore
+- rate limiting, abuse controls, and tenant isolation
+- monitoring, alerting, retention policies, and incident response
+- integration-source ingestion, deduplication, provenance, and verification
+- Android-to-API integration and signed release management
 
-For now, keep changes focused and test that the debug APK builds. When adding an integration, document its provider, required permissions, data handling, API status, and test coverage. Do not describe an integration as live until it has been connected and verified.
+Do not mark a provider as active until its connection and permissions have been tested. Never store provider secrets in public registry records or in the APK.
 
-## License
+## Development checks
 
-No license has been specified yet. Add a `LICENSE` file before distributing or accepting external contributions, and confirm that you have rights to use any third-party names, logos, and code included in the project.
+Backend CI runs pytest on Python 3.12. Mobile CI runs Flutter analysis, tests, and an APK build. A green workflow validates those checks only; it does not certify external provider integrations or a live production deployment.
