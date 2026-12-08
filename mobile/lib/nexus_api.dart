@@ -19,5 +19,21 @@ class NexusApi {
     final data = jsonDecode(response.body) as Map<String, dynamic>;
     return (data['items'] as List).cast<Map<String, dynamic>>();
   }
+  Future<String> chat(List<Map<String, String>> messages) async {
+    final response = await _client.post(
+      Uri.parse('$baseUrl/api/v1/chat'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'messages': messages}),
+    ).timeout(const Duration(seconds: 70));
+    final data = jsonDecode(response.body);
+    if (response.statusCode != 200) {
+      final detail = data is Map ? data['detail'] : null;
+      throw Exception(detail?.toString() ?? 'AI request failed.');
+    }
+    if (data is! Map || data['reply'] is! String) {
+      throw const FormatException('Unexpected AI response.');
+    }
+    return data['reply'] as String;
+  }
   void close() => _client.close();
 }
