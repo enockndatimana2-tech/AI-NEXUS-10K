@@ -685,7 +685,7 @@ class _ToolsPageState extends State<ToolsPage> {
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
           suffixIcon: IconButton(icon: const Icon(Icons.arrow_forward), onPressed: () => load(query: searchController.text)),
         )), const SizedBox(height: 8),
-        Row(children: [Text('${integrations.length} registered', style: const TextStyle(color: nexusBlue)), const SizedBox(width: 14), Text('${candidates.length} discovery candidates', style: const TextStyle(color: Colors.white60))]),
+        Wrap(spacing: 14, runSpacing: 6, children: [Text('${integrations.length} live registry records', style: const TextStyle(color: nexusBlue)), Text('${candidates.length} catalog candidates', style: const TextStyle(color: Colors.white60))]),
       ])),
       if (loading) const Expanded(child: Center(child: CircularProgressIndicator()))
       else if (error != null) Expanded(child: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -701,15 +701,26 @@ class _ToolsPageState extends State<ToolsPage> {
           return Card(color: const Color(0xFF172033), child: ListTile(
             leading: CircleAvatar(backgroundColor: const Color(0xFF312E81), child: Icon(item['_source'] == 'Registry' ? Icons.hub : Icons.auto_awesome, color: nexusBlue)),
             title: Text(item['name']?.toString() ?? 'Unnamed service', style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Padding(padding: const EdgeInsets.only(top: 5), child: Text('${item['provider'] ?? ''} • ${item['category'] ?? ''}\\n${item['description'] ?? ''}\\n${caps}', maxLines: 4, overflow: TextOverflow.ellipsis)),
+            subtitle: Padding(padding: const EdgeInsets.only(top: 5), child: Text('${item['provider'] ?? ''} • ${item['category'] ?? ''}\n${item['description'] ?? ''}\n${caps}', maxLines: 4, overflow: TextOverflow.ellipsis)),
             isThreeLine: true, trailing: Chip(label: Text(item['_source'] as String, style: const TextStyle(fontSize: 10))),
-            onTap: () => showModalBottomSheet(context: context, backgroundColor: const Color(0xFF111827), builder: (_) => Padding(padding: const EdgeInsets.all(22), child: Wrap(runSpacing: 10, children: [
+            onTap: () => showModalBottomSheet(context: context, isScrollControlled: true, backgroundColor: const Color(0xFF111827), builder: (sheetContext) => SafeArea(child: SingleChildScrollView(padding: const EdgeInsets.all(22), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
               Text(item['name']?.toString() ?? 'AI service', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-              Text(item['description']?.toString() ?? ''), Text('Provider: ${item['provider'] ?? 'Unknown'}'), Text('Category: ${item['category'] ?? 'Uncategorized'}'),
+              const SizedBox(height: 12),
+              Text(item['description']?.toString() ?? '', style: const TextStyle(height: 1.5, color: Colors.white70)),
+              const SizedBox(height: 16),
+              Text('Provider: ${item['provider'] ?? 'Unknown'}'),
+              const SizedBox(height: 8),
+              Text('Category: ${item['category'] ?? 'Uncategorized'}'),
+              const SizedBox(height: 8),
+              Text('Source: ${item['_source']}'),
+              const SizedBox(height: 8),
               Text('Status: ${item['status'] ?? item['verification'] ?? 'listed'}'),
-              if (item['docs_url'] != null) SelectableText('Documentation: ${item['docs_url']}'),
-              const Text('Catalog entries are not live provider connections.', style: TextStyle(color: Colors.orangeAccent)),
-            ]))),
+              if (item['docs_url'] != null) ...[const SizedBox(height: 12), SelectableText('Documentation: ${item['docs_url']}')],
+              const SizedBox(height: 16),
+              const Text('Catalog entries are not live provider connections. Add the provider credentials and a supported backend adapter before using this service.', style: TextStyle(color: Colors.orangeAccent, height: 1.4)),
+              const SizedBox(height: 12),
+              Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => Navigator.pop(sheetContext), child: const Text('Close'))),
+            ])))),
           ));
         },
       )))
