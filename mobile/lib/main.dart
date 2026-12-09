@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'nexus_api.dart';
 import 'auth_page.dart';
 import 'plugin_hub_page.dart';
@@ -74,49 +75,108 @@ class _NexusHomeState extends State<NexusHome> {
           ),
         ],
       ),
-      body: IndexedStack(
-        index: selectedIndex,
-        children: pages,
-      ),
-      bottomNavigationBar: NavigationBar(
-        backgroundColor: const Color(0xFF111827),
-        selectedIndex: selectedIndex,
-        onDestinationSelected: (index) {
-          setState(() => selectedIndex = index);
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final wideLayout = constraints.maxWidth >= 840;
+          final workspace = Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: wideLayout ? 1200 : double.infinity,
+              ),
+              child: IndexedStack(index: selectedIndex, children: pages),
+            ),
+          );
+          if (!wideLayout) return workspace;
+          return Row(
+            children: [
+              NavigationRail(
+                backgroundColor: const Color(0xFF111827),
+                selectedIndex: selectedIndex,
+                labelType: NavigationRailLabelType.all,
+                onDestinationSelected: (index) =>
+                    setState(() => selectedIndex = index),
+                destinations: const [
+                  NavigationRailDestination(
+                    icon: Icon(Icons.dashboard_outlined),
+                    selectedIcon: Icon(Icons.dashboard),
+                    label: Text('Home'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.chat_bubble_outline),
+                    selectedIcon: Icon(Icons.chat),
+                    label: Text('Chat'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.build_outlined),
+                    selectedIcon: Icon(Icons.build),
+                    label: Text('Tools'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.extension_outlined),
+                    selectedIcon: Icon(Icons.extension),
+                    label: Text('Plugins'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.person_outline),
+                    selectedIcon: Icon(Icons.person),
+                    label: Text('Profile'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.security_outlined),
+                    selectedIcon: Icon(Icons.security),
+                    label: Text('Security'),
+                  ),
+                ],
+              ),
+              const VerticalDivider(width: 1, thickness: 1),
+              Expanded(child: workspace),
+            ],
+          );
         },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.chat_bubble_outline),
-            selectedIcon: Icon(Icons.chat),
-            label: 'Chat',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.build_outlined),
-            selectedIcon: Icon(Icons.build),
-            label: 'Tools',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.extension_outlined),
-            selectedIcon: Icon(Icons.extension),
-            label: 'Plugins',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profile',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.security_outlined),
-            selectedIcon: Icon(Icons.security),
-            label: 'Security',
-          ),
-        ],
       ),
+      bottomNavigationBar: MediaQuery.sizeOf(context).width < 840
+          ? NavigationBar(
+              backgroundColor: const Color(0xFF111827),
+              selectedIndex: selectedIndex,
+              labelBehavior: MediaQuery.sizeOf(context).width < 400
+                  ? NavigationDestinationLabelBehavior.onlyShowSelected
+                  : NavigationDestinationLabelBehavior.alwaysShow,
+              onDestinationSelected: (index) =>
+                  setState(() => selectedIndex = index),
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.dashboard_outlined),
+                  selectedIcon: Icon(Icons.dashboard),
+                  label: 'Home',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.chat_bubble_outline),
+                  selectedIcon: Icon(Icons.chat),
+                  label: 'Chat',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.build_outlined),
+                  selectedIcon: Icon(Icons.build),
+                  label: 'Tools',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.extension_outlined),
+                  selectedIcon: Icon(Icons.extension),
+                  label: 'Plugins',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.person_outline),
+                  selectedIcon: Icon(Icons.person),
+                  label: 'Profile',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.security_outlined),
+                  selectedIcon: Icon(Icons.security),
+                  label: 'Security',
+                ),
+              ],
+            )
+          : null,
     );
   }
 }
@@ -256,8 +316,8 @@ class _DashboardPageState extends State<DashboardPage> {
                 style: const TextStyle(fontSize: 11, color: Colors.white38)),
           ]),
           const SizedBox(height: 12),
-          GridView.count(
-            crossAxisCount: 2,
+          LayoutBuilder(builder: (context, gridConstraints) => GridView.count(
+            crossAxisCount: gridConstraints.maxWidth >= 700 ? 4 : 2,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 10,
@@ -276,7 +336,7 @@ class _DashboardPageState extends State<DashboardPage> {
               _DashboardMetric(icon: Icons.speed, label: 'My Activity',
                 value: loading ? '—' : usageCount.toString(), detail: 'Recorded account events', accent: Colors.amberAccent),
             ],
-          ),
+          )),
           if (error != null) ...[
             const SizedBox(height: 12),
             Container(
@@ -340,24 +400,35 @@ class _DashboardMetric extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: const Color(0xFF111827),
         borderRadius: BorderRadius.circular(17),
         border: Border.all(color: Colors.white10),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Row(children: [
-          Icon(icon, color: accent, size: 19),
-          const Spacer(),
-          Container(width: 6, height: 6, decoration: BoxDecoration(color: accent, shape: BoxShape.circle)),
-        ]),
-        Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
-          Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white38, fontSize: 9)),
-        ]),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(children: [
+            Icon(icon, color: accent, size: 19),
+            const Spacer(),
+            Flexible(
+              child: Text(value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            ),
+          ]),
+          const SizedBox(height: 7),
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 11)),
+          Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.white38, fontSize: 9)),
+        ],
+      ),
     );
   }
 }
@@ -401,7 +472,7 @@ class FeatureCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: (MediaQuery.of(context).size.width - 52) / 2,
+      width: double.infinity,
       child: Container(
         padding: const EdgeInsets.all(17),
         decoration: BoxDecoration(
@@ -499,14 +570,43 @@ class _ChatPageState extends State<ChatPage> {
           return Align(
             alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
             child: Container(
-              constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.84),
+              constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width >= 840 ? 720 : MediaQuery.sizeOf(context).width * 0.84),
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.all(15),
               decoration: BoxDecoration(
                 color: isUser ? const Color(0xFF164E75) : const Color(0xFF172033),
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: Text(item['content'] ?? ''),
+              child: isUser
+                  ? Text(item['content'] ?? '')
+                  : MarkdownBody(
+                      data: (item['content'] ?? '').replaceAll(
+                        RegExp(r'<br\s*/?>', caseSensitive: false),
+                        ' • ',
+                      ),
+                      selectable: true,
+                      styleSheet: MarkdownStyleSheet.fromTheme(
+                        Theme.of(context),
+                      ).copyWith(
+                        p: const TextStyle(color: Colors.white70, height: 1.45),
+                        h1: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
+                        h2: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold),
+                        h3: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                        strong: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                        code: const TextStyle(
+                          color: nexusBlue,
+                          fontFamily: 'monospace',
+                          backgroundColor: Color(0xFF0B1220),
+                        ),
+                        codeblockDecoration: BoxDecoration(
+                          color: const Color(0xFF0B1220),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        tableBorder: TableBorder.all(color: Colors.white24),
+                        tableHead: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                        tableBody: const TextStyle(color: Colors.white70),
+                      ),
+                    ),
             ),
           );
         },
@@ -515,8 +615,10 @@ class _ChatPageState extends State<ChatPage> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         child: Text(error!, style: const TextStyle(color: Colors.orangeAccent)),
       ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+      SafeArea(
+        top: false,
+        child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
         child: Row(children: [
           Expanded(child: TextField(
             controller: controller,
@@ -537,6 +639,7 @@ class _ChatPageState extends State<ChatPage> {
             icon: const Icon(Icons.send),
           ),
         ]),
+        ),
       ),
     ]);
   }

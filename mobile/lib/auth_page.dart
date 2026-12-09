@@ -13,6 +13,7 @@ class _AuthGateState extends State<AuthGate> {
   static const storage = FlutterSecureStorage();
   bool checking = true;
   String? email;
+  String? restoreError;
 
   @override
   void initState() {
@@ -21,16 +22,29 @@ class _AuthGateState extends State<AuthGate> {
   }
 
   Future<void> _restoreSession() async {
-    final token = await storage.read(key: 'nexus_access_token');
-    if (token != null) {
-      NexusApi.authToken = token;
-      try {
-        final user = await NexusApi().currentUser();
-        email = user['email']?.toString();
-      } catch (_) {
-        await storage.delete(key: 'nexus_access_token');
-        NexusApi.authToken = null;
+    try {
+      final token = await storage.read(key: 'nexus_access_token');
+      if (token != null) {
+        NexusApi.authToken = token;
+        final api = NexusApi();
+        try {
+          final user = await api.currentUser();
+          email = user['email']?.toString();
+          restoreError = null;
+        } catch (e) {
+          final message = e.toString();
+          if (message.contains('Session expired')) {
+            await storage.delete(key: 'nexus_access_token');
+            NexusApi.authToken = null;
+          } else {
+            restoreError = 'AI NEXUS cannot reach the server right now. Check your internet connection and retry. Your saved session has been kept.';
+          }
+        } finally {
+          api.close();
+        }
       }
+    } catch (_) {
+      restoreError = 'Unable to check your saved session. Please retry.';
     }
     if (mounted) setState(() => checking = false);
   }
@@ -44,7 +58,11 @@ class _AuthGateState extends State<AuthGate> {
   Future<void> _signOut() async {
     await storage.delete(key: 'nexus_access_token');
     NexusApi.authToken = null;
-    if (mounted) setState(() => email = null);
+    if (mounted) setState(() {
+      email = null;
+      restoreError = null;
+      checking = false;
+    });
   }
 
   @override
@@ -54,6 +72,45 @@ class _AuthGateState extends State<AuthGate> {
     }
     if (email != null) {
       return NexusHome(email: email!, onLogout: _signOut);
+    }
+    if (restoreError != null) {
+      return Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.cloud_off, size: 48, color: Colors.orangeAccent),
+                    const SizedBox(height: 16),
+                    const Text('Connection unavailable',
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 10),
+                    Text(restoreError!, textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white70)),
+                    const SizedBox(height: 20),
+                    FilledButton.icon(
+                      onPressed: () {
+                        setState(() { checking = true; restoreError = null; });
+                        _restoreSession();
+                      },
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Retry connection'),
+                    ),
+                    TextButton(
+                      onPressed: _signOut,
+                      child: const Text('Sign in with another account'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
     }
     return SignInPage(onSignedIn: _signedIn);
   }

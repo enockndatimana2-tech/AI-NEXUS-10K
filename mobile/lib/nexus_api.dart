@@ -73,7 +73,7 @@ class NexusApi {
     final data = jsonDecode(response.body);
     if (response.statusCode < 200 || response.statusCode >= 300 || data is! Map) {
       final detail = data is Map ? data['detail'] : null;
-      throw Exception(detail?.toString() ?? 'Account request failed (HTTP \${response.statusCode}).');
+      throw Exception(detail?.toString() ?? 'Account request failed (HTTP ${response.statusCode}).');
     }
     return Map<String, dynamic>.from(data);
   }
@@ -81,7 +81,12 @@ class NexusApi {
   Future<Map<String, dynamic>> currentUser() async {
     final response = await _client.get(_uri('/api/v1/auth/me'), headers: _authHeaders)
         .timeout(const Duration(seconds: 20));
-    if (response.statusCode != 200) throw Exception('Session expired. Please sign in again.');
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      throw Exception('Session expired. Please sign in again.');
+    }
+    if (response.statusCode != 200) {
+      throw Exception('Unable to verify your session right now (HTTP ${response.statusCode}). Please retry.');
+    }
     return Map<String, dynamic>.from(jsonDecode(response.body) as Map);
   }
 
@@ -94,8 +99,14 @@ class NexusApi {
 
   Future<void> recordEvent(String eventType) async {
     if (authToken == null) return;
-    await _client.post(_uri('/api/v1/events', {'event_type': eventType}),
-      headers: _authHeaders).timeout(const Duration(seconds: 10));
+    // Analytics must never block a screen or create an unhandled async error.
+    // A failed event write is non-critical; core app requests continue normally.
+    try {
+      await _client.post(_uri('/api/v1/events', {'event_type': eventType}),
+        headers: _authHeaders).timeout(const Duration(seconds: 8));
+    } catch (_) {
+      // Best-effort telemetry only.
+    }
   }
 
   Future<bool> health() async {
@@ -162,7 +173,7 @@ class NexusApi {
       headers: _authHeaders,
     ).timeout(const Duration(seconds: 20));
     if (response.statusCode != 200) {
-      throw Exception('Plugin catalog request failed (HTTP \${response.statusCode}).');
+      throw Exception('Plugin catalog request failed (HTTP ${response.statusCode}).');
     }
     return Map<String, dynamic>.from(jsonDecode(response.body) as Map);
   }
@@ -183,7 +194,7 @@ class NexusApi {
       _uri('/api/v1/plugins/$pluginId/install'),
       headers: _authHeaders,
     ).timeout(const Duration(seconds: 20));
-    if (response.statusCode != 200) throw Exception('Could not uninstall plugin (HTTP \${response.statusCode}).');
+    if (response.statusCode != 200) throw Exception('Could not uninstall plugin (HTTP ${response.statusCode}).');
   }
 
   Future<void> updatePluginSettings(String pluginId, {bool? enabled, Map<String, dynamic> settings = const {}}) async {
